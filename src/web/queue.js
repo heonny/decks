@@ -181,3 +181,20 @@ export function createPlaylist(p) {
     },
   });
 }
+
+// pairs는 [{ old: 이용할 수 없는 곡, videoId: 대체 곡 }]이다.
+export function replaceTracks(p, pairs) {
+  const [id, name] = [p.id, titleOf(p.id)];
+  pairs.forEach(({ old }) => p.selected.delete(old.i));
+  enqueue({
+    label: `"${name}"의 이용할 수 없는 곡 ${pairs.length}곡 교체`,
+    dirty: [id],
+    hide: pairs.map(({ old }) => hideKey(id, old)),
+    work: async () => {
+      const r = await api("/api/replace", { playlistId: id, pairs: pairs.map(({ old, videoId }) => ({ old: idsOf(old), videoId })) });
+      const skipped = r.replaced - r.added;
+      return `"${name}"에서 ${r.replaced}곡 교체` + (skipped ? `, 대체 곡이 이미 있던 ${skipped}곡은 원래 곡만 삭제` : "");
+    },
+  });
+  panes.forEach(render);
+}

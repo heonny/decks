@@ -22,7 +22,7 @@ WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     **{f"/{name}": (name, "text/javascript; charset=utf-8")
-       for name in ("main.js", "dom.js", "api.js", "auth-dialog.js", "panes.js", "queue.js")},
+       for name in ("main.js", "dom.js", "api.js", "auth-dialog.js", "panes.js", "queue.js", "replace-dialog.js")},
 }
 PORT = 8765
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
@@ -73,6 +73,9 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/tracks":
             playlist_id = parse_qs(url.query).get("id", [""])[0]
             self.handle_api(lambda: playlists.list_tracks(playlist_id))
+        elif url.path == "/api/search":
+            query = parse_qs(url.query).get("q", [""])[0].strip()
+            self.handle_api(lambda: playlists.search_songs(query) if query else [])
         else:
             self.send_error(404)
 
@@ -86,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
-        actions = {"/api/auth": auth.save_auth, "/api/logout": auth.logout, "/api/tracks/more": playlists.more_tracks, "/api/create": playlists.create, "/api/add": playlists.add, "/api/remove": playlists.remove, "/api/delete": playlists.delete, "/api/shuffle": playlists.shuffle, "/api/sort": playlists.set_sort}
+        actions = {"/api/auth": auth.save_auth, "/api/logout": auth.logout, "/api/tracks/more": playlists.more_tracks, "/api/create": playlists.create, "/api/add": playlists.add, "/api/remove": playlists.remove, "/api/delete": playlists.delete, "/api/shuffle": playlists.shuffle, "/api/sort": playlists.set_sort, "/api/replace": playlists.replace}
         action = actions.get(self.path)
         if not action:
             return self.send_error(404)

@@ -73,3 +73,23 @@ label { display: inline-flex; gap: 4px; align-items: center; color: var(--muted)
 #auth .actions { display: flex; gap: 8px; align-items: center; }
 #authError { flex: 1; color: var(--accent); }
 #dragBadge { position: fixed; top: -100px; left: 0; padding: 4px 10px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
+.row.gone .name, .row.gone img { opacity: .45; }
+.row .tag.gone { background: var(--accent); color: #fff; }
+#replace { max-width: 720px; width: calc(100% - 32px); max-height: calc(100% - 48px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 0; }
+#replace::backdrop { background: rgb(0 0 0 / .45); }
+#replaceForm { display: flex; flex-direction: column; max-height: calc(100vh - 48px); padding: 20px; gap: 8px; }
+#replace h2 { margin: 0; font-size: 16px; }
+#replace .note { margin: 0; color: var(--muted); font-size: 12px; }
+#replaceList { flex: 1; min-height: 0; overflow: auto; }
+#replace .fixitem { padding: 10px 0; border-top: 1px solid var(--line); }
+#replace .orig { font-weight: 600; margin-bottom: 6px; }
+#replace .orig small { font-weight: normal; color: var(--muted); }
+#replace .query { display: flex; gap: 6px; margin-bottom: 4px; }
+#replace .query input { flex: 1; }
+#replace .cand { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 4px; border-radius: 6px; color: var(--text); cursor: pointer; }
+#replace .cand:hover { background: var(--hover); }
+#replace .cand img { width: 28px; height: 28px; border-radius: 3px; object-fit: cover; background: var(--line); }
+#replace .cand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#replace .cand small { color: var(--muted); }
+#replace .actions { display: flex; gap: 8px; align-items: center; }
+#replaceInfo { flex: 1; color: var(--muted); }

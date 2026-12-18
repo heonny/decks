@@ -48,6 +48,19 @@
   </form>
 </dialog>
 
+<dialog id="replace">
+  <form id="replaceForm" method="dialog">
+    <h2>이용할 수 없는 곡 다시 찾기</h2>
+    <p class="note">곡마다 대체할 곡을 고르세요. 고른 곡은 원래 곡 자리에 들어가고 원래 곡은 재생목록에서 지워집니다. 맞는 곡이 없으면 검색어를 고쳐 다시 검색하거나 건너뛰세요.</p>
+    <div id="replaceList"></div>
+    <div class="actions">
+      <span id="replaceInfo"></span>
+      <button type="button" id="replaceCancel">닫기</button>
+      <button id="replaceSubmit" class="primary" disabled>교체</button>
+    </div>
+  </form>
+</dialog>
+
 <template id="paneTpl">
   <div class="bar">
     <select class="pl"><option value="">불러오는 중…</option></select>
@@ -60,9 +73,11 @@
     <input class="search" type="search" placeholder="곡명, 아티스트, 앨범 검색">
     <label><input class="only" type="checkbox"> 선택만</label>
     <label><input class="dupsonly" type="checkbox"> 중복만</label>
+    <label><input class="goneonly" type="checkbox"> 이용 불가만</label>
     <button class="all">전체 선택</button>
     <button class="clear">해제</button>
     <button class="dups" disabled>중복 선택</button>
+    <button class="fix" disabled title="이용할 수 없는 곡을 다시 검색해 같은 자리에 넣고 원래 곡은 지웁니다. 이용할 수 없는 곡을 골라 두면 그 곡만 찾습니다">다시 찾기</button>
     <button class="send primary" disabled>반대쪽으로 보내기</button>
     <button class="rm danger" disabled>선택 곡 삭제</button>
     <span class="info"></span>

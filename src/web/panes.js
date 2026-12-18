@@ -15,10 +15,11 @@ export const hideKey = (playlistId, t) => `${playlistId}|${t.setVideoId}`;
 export const titleOf = (id) => (playlists.find((p) => p.id === id) || {}).title || id;
 const collator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" });
 
-// 공백과 특수문자를 지우고 글자와 숫자만 남겨, 표기만 다르거나 다른 앨범에 실린 같은 곡을 한 묶음으로 본다.
+// 공백과 특수문자를 지우고 글자와 숫자만 남겨, 표기만 다르거나 다른 앨범에 실린 같은 곡을 같은 곡으로 본다.
+export const normalize = (s) => (s || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "");
 function songKey(t) {
-  const [title, artists] = [t.title, t.artists].map((s) => (s || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, ""));
-  return title && `${title}|${artists}`;
+  const title = normalize(t.title);
+  return title && `${title}|${normalize(t.artists)}`;
 }
 
 function makePane(root) {
@@ -40,6 +41,7 @@ function makePane(root) {
   q(".search").oninput = () => { p.last = null; render(p); };
   q(".only").onchange = () => { p.last = null; render(p); };
   q(".dupsonly").onchange = () => { p.last = null; render(p); };
+  q(".goneonly").onchange = () => { p.last = null; render(p); };
   q(".all").onclick = () => { p.visible.forEach((t) => p.selected.add(t.i)); paint(p); };
   q(".clear").onclick = () => { p.selected.clear(); paint(p); };
   // 원본은 빼고 중복 항목만 골라, "선택 곡 삭제"를 누르면 곡마다 하나씩만 남게 한다.
@@ -167,8 +169,10 @@ export function render(p) {
   const q = p.q(".search").value.trim().toLowerCase();
   const only = p.q(".only").checked;
   const dupsOnly = p.q(".dupsonly").checked;
+  const goneOnly = p.q(".goneonly").checked;
   const otherIds = new Set(p.other.tracks.map((t) => t.videoId));
   p.shown = p.tracks.filter((t) => !hidden.has(hideKey(p.id, t)));
+  p.gone = p.shown.filter((t) => !t.available);
   const groups = new Map();
   for (const t of p.shown) {
     const key = songKey(t);
@@ -186,6 +190,7 @@ export function render(p) {
   p.visible = p.shown.filter((t) =>
     (!only || p.selected.has(t.i)) &&
     (!dupsOnly || dupGroup.has(t.i)) &&
+    (!goneOnly || !t.available) &&
     (!q || `${t.title} ${t.artists} ${t.album}`.toLowerCase().includes(q)));
   if (dupsOnly) p.visible.sort((a, b) => dupGroup.get(a.i) - dupGroup.get(b.i));
   const { key, dir } = p.sort;
@@ -201,14 +206,15 @@ export function render(p) {
     const name = el("div", { className: "name", textContent: t.title });
     if (p.repeats.has(t.i)) name.append(el("span", { className: "tag", textContent: "중복" }));
     if (dup) name.append(el("span", { className: "tag", textContent: "반대쪽에 있음" }));
+    if (!t.available) name.append(el("span", { className: "tag gone", textContent: "이용 불가" }));
     const groupStart = dupsOnly && pos > 0 && dupGroup.get(p.visible[pos - 1].i) !== dupGroup.get(t.i);
-    const row = el("div", { className: "row" + (dup ? " dup" : "") + (groupStart ? " gstart" : ""), draggable: true });
+    const row = el("div", { className: "row" + (dup ? " dup" : "") + (t.available ? "" : " gone") + (groupStart ? " gstart" : ""), draggable: true });
     row.append(
       el("input", { type: "checkbox", tabIndex: -1 }),
       el("img", { src: t.thumb, loading: "lazy", alt: "" }),
       name,
       // 중복만 볼 때는 어느 쪽을 남길지 고를 수 있게 앨범도 보여 준다.
-      el("div", { className: "artist", textContent: dupsOnly && t.album ? `${t.artists} · ${t.album}` : t.artists }));
+      el("div", { className: "artist", textContent: (dupsOnly || goneOnly) && t.album ? `${t.artists} · ${t.album}` : t.artists }));
     row.onclick = (e) => toggle(p, pos, e.shiftKey);
     row.ondragstart = (e) => startDrag(p, t, e);
     row.ondragend = endDrag;
@@ -228,8 +234,9 @@ function paint(p) {
     row.firstChild.checked = on;
   });
   const count = p.loading ? `${p.loading.done}/${p.loading.total || "?"}곡 불러오는 중` : `${(p.shown || p.tracks).length}곡`;
-  p.q(".info").textContent = p.id ? `${count} · 선택 ${p.selected.size}` + (p.repeats.size ? ` · 중복 ${p.repeats.size}` : "") + (p.owned ? "" : " · 읽기 전용") : "";
+  p.q(".info").textContent = p.id ? `${count} · 선택 ${p.selected.size}` + (p.repeats.size ? ` · 중복 ${p.repeats.size}` : "") + (p.gone?.length ? ` · 이용 불가 ${p.gone.length}` : "") + (p.owned ? "" : " · 읽기 전용") : "";
   p.q(".dups").disabled = !p.repeats.size;
+  p.q(".fix").disabled = !p.owned || !p.gone?.length;
   p.q(".send").disabled = !p.selected.size;
   p.q(".rm").disabled = !p.owned || !p.selected.size;
   // LM(좋아요), 리캡(LR…), 에피소드 목록 같은 시스템 목록은 지울 수 없게 PL로 시작하는 내 재생목록만 허용한다.

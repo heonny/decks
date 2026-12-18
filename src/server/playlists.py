@@ -53,6 +53,9 @@ def simplify(track):
         "artists": ", ".join(a["name"] for a in track.get("artists") or []),
         "album": (track.get("album") or {}).get("name", ""),
         "thumb": (track.get("thumbnails") or [{}])[0].get("url", ""),
+        "duration": track.get("duration") or "",
+        # YouTube Music 앱에서 회색으로 보이고 누르면 "이용할 수 없는 노래"가 뜨는 곡이다. ytmusicapi가 GREY_OUT 표시로 판별한다.
+        "available": track.get("isAvailable", True),
     }
 
 
@@ -156,6 +159,48 @@ def delete(body):
     return {}
 
 
+def search_songs(query):
+    return [simplify(s) for s in auth.yt.search(query, filter="songs", limit=10) if s.get("videoId")]
+
+
+def manual_sort_item(playlist_id):
+    """정렬 메뉴의 "수동 정렬" 항목. 메뉴가 없거나 모양이 바뀌면 None이다."""
+    # 메뉴 이름은 언어마다 달라, 2026-11 응답에서 "수동 정렬" 항목이 보낸 playlistVideoOrder 0으로 찾는다.
+    return next((i for i in sort_menu(browse_first_page(playlist_id)) if MANUAL_ORDER in i["serviceEndpoint"]["playlistEditEndpoint"]["actions"]), None)
+
+
+def replace(body):
+    """이용할 수 없는 곡마다 고른 대체 곡을 넣고 원래 곡은 지운다. 수동 정렬이면 원래 자리에 넣는다."""
+    playlist_id = body["playlistId"]
+    pairs = [p for p in body["pairs"] if p["old"].get("setVideoId") and p.get("videoId")]
+    playlist = fetch_playlist(playlist_id)
+    if not playlist.get("owned"):
+        raise RuntimeError("내 재생목록만 곡을 바꿀 수 있습니다.")
+    # 지울 곡은 빼고 본다. 대체 곡이 지울 곡과 같으면 넣지 않고 지우기만 해서 곡이 사라진다.
+    removing = {p["old"]["setVideoId"] for p in pairs}
+    existing = {t.get("videoId") for t in playlist["tracks"] if t.get("setVideoId") not in removing}
+    # 대체 곡이 이미 재생목록에 있으면 다시 넣지 않고 원래 곡만 지운다.
+    new_ids = list(dict.fromkeys(p["videoId"] for p in pairs if p["videoId"] not in existing))
+    if new_ids:
+        result = auth.yt.add_playlist_items(playlist_id, new_ids)
+        ensure_ok(result, "대체 곡 추가")
+        added = {r["videoId"]: r["setVideoId"] for r in result.get("playlistEditResults") or [] if r and r.get("setVideoId")}
+        # 정렬된 재생목록은 YouTube가 정렬 순서로 보여 주므로 자리를 옮길 필요가 없다.
+        # 수동 정렬 항목을 못 찾으면 shuffle처럼 수동 정렬로 본다.
+        manual = manual_sort_item(playlist_id)
+        if manual is None or manual.get("selected"):
+            # 같은 대체 곡을 여러 곡에 고르면 한 번만 들어가므로 처음 고른 곡 자리로만 옮긴다.
+            moves = []
+            for p in pairs:
+                if p["videoId"] in added:
+                    moves.append({"action": "ACTION_MOVE_VIDEO_BEFORE", "setVideoId": added.pop(p["videoId"]), "movedSetVideoIdSuccessor": p["old"]["setVideoId"]})
+            if moves:
+                ensure_ok(auth.yt._send_request("browse/edit_playlist", {"playlistId": playlist_id, "actions": moves}), "대체 곡 자리 옮기기")
+    # 추가가 성공한 뒤에만 원래 곡을 지워, 실패해도 어떤 곡이었는지 남게 한다.
+    ensure_ok(auth.yt.remove_playlist_items(playlist_id, [p["old"] for p in pairs]), "이용할 수 없는 곡 제거")
+    return {"replaced": len(pairs), "added": len(new_ids)}
+
+
 def reorder_moves(current, order):
     """setVideoId 목록 current를 order 순서로 바꾸는 (옮길 곡, 그 뒤에 올 곡) 이동 목록."""
     # 뒤에서부터 각 곡을 order에서 바로 다음 곡 앞으로 옮기면 전체가 order 순서로 맨 앞에 모인다.
@@ -171,8 +216,8 @@ def shuffle(body):
     if not playlist.get("owned"):
         raise RuntimeError("내 재생목록만 섞을 수 있습니다.")
     # 수동 정렬이 아니면 YouTube가 정렬 방식대로 곡을 보여 주므로 먼저 수동 정렬로 되돌린다.
-    # 메뉴 이름은 언어마다 달라, 2026-11 응답에서 "수동 정렬" 항목이 보낸 playlistVideoOrder 0으로 찾는다. 못 찾으면 예전처럼 바로 섞는다.
-    manual = next((i for i in sort_menu(browse_first_page(playlist_id)) if MANUAL_ORDER in i["serviceEndpoint"]["playlistEditEndpoint"]["actions"]), None)
+    # 수동 정렬 항목을 못 찾으면 예전처럼 바로 섞는다.
+    manual = manual_sort_item(playlist_id)
     if manual and not manual.get("selected"):
         apply_sort(playlist_id, manual)
         playlist = fetch_playlist(playlist_id)
