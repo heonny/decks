@@ -71,8 +71,8 @@
     </ul>
     <h3>반대쪽으로 보내기</h3>
     <ul>
-      <li>선택 막대의 "복사"는 반대쪽 재생목록에 곡을 넣고, "이동"은 넣은 뒤 원본에서 뺍니다.</li>
-      <li>곡을 반대쪽 목록으로 끌어다 놓으면 복사합니다. <kbd>Option</kbd>(Windows는 <kbd>Alt</kbd>)을 누른 채 놓으면 이동합니다.</li>
+      <li>선택 막대의 "복사"는 반대쪽 재생목록에 곡을 넣고, "이동"은 넣은 뒤 원본에서 뺍니다. 두 버튼에는 곡이 들어갈 재생목록 이름이 붙고, 이동은 곡 수와 상관없이 먼저 묻습니다.</li>
+      <li>곡을 반대쪽 목록으로 끌어다 놓으면 복사합니다. <kbd>Option</kbd>(Windows는 <kbd>Alt</kbd>)을 누른 채 놓으면 이동합니다. 이동은 놓은 뒤 확인 창에서 한 번 더 묻습니다.</li>
       <li>반대쪽에 이미 있는 곡은 건너뛰고, 목록에 "반대쪽에 있음" 표시가 붙습니다.</li>
     </ul>
     <h3>보기 탭</h3>
@@ -84,7 +84,7 @@
     </ul>
     <h3>지우기</h3>
     <ul>
-      <li><kbd>delete</kbd> 키나 선택 막대의 "삭제"로 고른 곡을 지웁니다. 10곡 이상이거나 같은 곡의 복사본을 모두 지울 때는 먼저 묻습니다.</li>
+      <li><kbd>delete</kbd> 키나 선택 막대의 "삭제"로 고른 곡을 지웁니다. 지우기 전에 항상 묻고, 같은 곡의 복사본을 모두 지우게 되면 그 점도 알려 줍니다.</li>
       <li>셔플과 재생목록 삭제는 항상 먼저 묻습니다. 지운 곡, 섞기 전 순서, 지운 재생목록은 되돌릴 수 없습니다.</li>
     </ul>
     <h3>그 밖에</h3>
@@ -148,10 +148,10 @@
     <button class="sort" data-key="artists" data-label="아티스트">아티스트</button>
     <div class="selbar">
       <strong class="selcount"></strong>
-      <button class="send primary" title="반대쪽 재생목록에 넣습니다">복사</button>
-      <button class="sendmove" title="반대쪽 재생목록에 넣고 이 재생목록에서 뺍니다">이동</button>
-      <button class="rm danger">삭제</button>
-      <button class="clear">해제</button>
+      <button class="send primary" title="고른 곡을 반대쪽 재생목록에 넣습니다. 이 재생목록은 그대로입니다"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>복사<span class="to"></span></button>
+      <button class="sendmove" title="고른 곡을 반대쪽 재생목록에 넣고 이 재생목록에서 뺍니다"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="11.5" r="2"/><circle cx="11.5" cy="11.5" r="2"/><path d="M5.8 10 11 2.5M10.2 10 5 2.5"/></svg>이동<span class="to"></span></button>
+      <button class="rm danger"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 8.5h6.6l.7-8.5M6.8 7v3.5M9.2 7v3.5"/></svg>삭제</button>
+      <button class="clear" title="선택 해제" aria-label="선택 해제"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
     </div>
   </div>
   <progress class="loadbar" hidden></progress>

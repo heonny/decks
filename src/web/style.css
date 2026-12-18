@@ -62,7 +62,7 @@ a.icon { border: 1px solid var(--line); border-radius: 6px; color: inherit; }
 .list.drop::before { content: attr(data-op); position: sticky; top: 0; z-index: 1; display: block; padding: 6px 10px; background: var(--accent); color: #fff; font-weight: 600; text-align: center; }
 .row, .cols { display: grid; grid-template-columns: 14px 28px minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 0 10px; }
 .row { min-height: 34px; padding-block: 3px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
-.cols { height: 28px; border-bottom: 1px solid var(--line); scrollbar-gutter: stable; overflow: hidden; }
+.cols { height: 32px; border-bottom: 1px solid var(--line); scrollbar-gutter: stable; overflow: hidden; }
 .cols .sort { justify-self: start; padding: 2px 6px; margin-left: -6px; border: 0; background: none; color: var(--muted); font-weight: 600; }
 .cols .sort:hover, .cols .sort.on { color: var(--text); }
 .row:hover { background: var(--hover); }
@@ -130,8 +130,22 @@ button.icon.danger:hover:not(:disabled) { border-color: var(--accent); backgroun
 .viewbar[hidden] { display: none; }
 .viewnote { flex: 1; }
 .cols .pickall { margin: 0; }
-.cols .selbar { display: none; grid-area: 1 / 2 / 2 / -1; gap: 6px; align-items: center; }
-.cols .selbar button { padding: 2px 8px; }
+.cols .selbar { display: none; grid-area: 1 / 2 / 2 / -1; gap: 6px; align-items: center; min-width: 0; }
+.cols .selcount, .cols .selbar .rm, .cols .selbar .clear { flex-shrink: 0; }
+.cols .selcount { white-space: nowrap; margin-right: 2px; }
+.cols .selbar button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; min-width: 0; background: var(--panel); }
+.cols .selbar button.primary { background: var(--accent); }
+.cols .selbar svg { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cols .selbar .to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 10em; font-weight: 400; opacity: .85; }
+/* 화살표는 반대쪽 칸이 실제로 있는 방향을 가리킨다. 좌우 보기는 왼쪽 칸이 →, 오른쪽 칸이 ←이고, 위아래 보기는 ↓, ↑이다. */
+.cols .selbar .to::before { content: "→ "; }
+.pane + .pane .selbar .to::before { content: "← "; }
+#panes.col .selbar .to::before { content: "↓ "; }
+#panes.col .pane + .pane .selbar .to::before { content: "↑ "; }
+/* 되돌리기 어려운 삭제는 복사, 이동과 떨어뜨려 잘못 누르지 않게 오른쪽 끝에 둔다. */
+.cols .selbar .rm { margin-left: auto; }
+.cols .selbar .clear { width: 24px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--muted); }
+.cols .selbar .clear:hover { color: var(--text); background: var(--hover); }
 .cols.selecting { background: var(--sel); }
 .cols.selecting .sort { display: none; }
 .cols.selecting .selbar { display: flex; }

@@ -274,6 +274,16 @@ function paint(p) {
   Object.assign(p.q(".pickall"), { checked: allPicked, indeterminate: !allPicked && p.selected.size > 0, disabled: !p.visible.length });
   p.q(".cols").classList.toggle("selecting", p.selected.size > 0);
   p.q(".selcount").textContent = `${p.selected.size}곡 선택`;
+  const toName = p.other?.id ? titleOf(p.other.id) : "";
+  // 좁은 화면에서 대상 이름이 잘려도 마우스를 올리면 어느 재생목록으로 가는지 보이게 한다.
+  const target = toName ? `"${toName}"` : "반대쪽 재생목록";
+  Object.assign(p.q(".send .to"), { textContent: toName, hidden: !toName });
+  Object.assign(p.q(".sendmove .to"), { textContent: toName, hidden: !toName });
+  p.q(".send").title = `고른 곡을 ${target}에 넣습니다. 이 재생목록은 그대로입니다`;
+  p.q(".sendmove").title = `고른 곡을 ${target}에 넣고 이 재생목록에서 뺍니다`;
+  // 스크린리더가 CSS로 붙인 화살표를 읽지 않게 이름을 따로 준다.
+  p.q(".send").ariaLabel = toName ? `복사, ${toName}` : null;
+  p.q(".sendmove").ariaLabel = toName ? `이동, ${toName}` : null;
   p.q(".rm").disabled = !p.owned;
   p.q(".sendmove").disabled = !p.owned;
   p.q(".rm").title = p.owned ? "" : "내 재생목록이 아니라 곡을 지울 수 없습니다";

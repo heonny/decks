@@ -2,8 +2,6 @@ import { $, ask, setStatus } from "./dom.js";
 import { api, waitForAuth } from "./api.js";
 import { deleted, hidden, hideKey, load, panes, playlists, refreshPlaylists, render, titleOf, wholeGroupsSelected } from "./panes.js";
 
-// 이 개수 이상을 이동/삭제할 때만 확인 창을 띄운다. 한 곡씩 빠르게 처리할 때는 묻지 않는다.
-const BULK_CONFIRM = 10;
 export const queue = [];
 const progress = { done: 0, total: 0, failed: 0, lastError: "" };
 let draining = false;
@@ -78,7 +76,10 @@ function showProgress() {
 }
 
 const idsOf = ({ videoId, setVideoId }) => ({ videoId, setVideoId });
-const pickedOf = (p) => p.tracks.filter((t) => p.selected.has(t.i)).map(idsOf);
+const selectedOf = (p) => p.tracks.filter((t) => p.selected.has(t.i));
+const pickedOf = (p) => selectedOf(p).map(idsOf);
+// 잘못 고른 곡을 확인 창에서 바로 알아보도록 앞의 몇 곡 이름을 보여 준다.
+const songNames = (tracks) => tracks.slice(0, 3).map((t) => `"${t.title || t.videoId}"`).join(", ") + (tracks.length > 3 ? ` 외 ${tracks.length - 3}곡` : "");
 
 // single이 있으면 선택 대신 그 곡만 보내고, 고르던 선택은 건드리지 않는다.
 export async function transfer(from, to, { single = null, move = false } = {}) {
@@ -89,7 +90,8 @@ export async function transfer(from, to, { single = null, move = false } = {}) {
   const [fromId, toId, fromName, toName] = [from.id, to.id, titleOf(from.id), titleOf(to.id)];
   if (!to.owned) return setStatus(`"${toName}"은 내 재생목록이 아니라 곡을 넣을 수 없습니다.`);
   if (move && !from.owned) return setStatus(`"${fromName}"은 내 재생목록이 아니라 곡을 뺄 수 없습니다. 복사하세요.`);
-  if (move && tracks.length >= BULK_CONFIRM && !(await ask({ title: `${tracks.length}곡 이동`, text: `"${fromName}"에서 ${tracks.length}곡을 빼서 "${toName}"로 옮깁니다.`, ok: "이동" }))) return;
+  // 이동은 원본에서 곡을 빼므로 잘못 누른 한 곡도 되돌리기 번거로워 곡 수와 상관없이 묻는다.
+  if (move && !(await ask({ title: `${tracks.length}곡 이동`, text: `"${fromName}"에서 ${tracks.length}곡을 빼서 "${toName}"에 넣습니다. 옮길 곡: ${songNames(single ? [single] : selectedOf(from))}`, ok: "이동" }))) return;
   if (!single) from.selected.clear();
   enqueue({
     label: `"${toName}"에 ${tracks.length}곡 ${move ? "이동" : "추가"}`,
@@ -108,10 +110,9 @@ export async function removeSelected(p) {
   if (!p.owned) return setStatus(`"${titleOf(p.id)}"은 내 재생목록이 아니라 곡을 삭제할 수 없습니다.`);
   const tracks = pickedOf(p);
   const [id, name] = [p.id, titleOf(p.id)];
-  // 같은 곡의 복사본을 모두 지우는 경우는 곡 수가 적어도 묻는다.
   const wiped = wholeGroupsSelected(p);
   const warning = wiped ? ` 중복 곡 ${wiped}개는 남는 복사본 없이 모두 지워집니다.` : "";
-  if ((tracks.length >= BULK_CONFIRM || wiped) && !(await ask({ title: `${tracks.length}곡 삭제`, text: `"${name}"에서 선택한 ${tracks.length}곡을 지웁니다.${warning} 지운 곡은 되돌릴 수 없습니다.`, ok: "삭제" }))) return;
+  if (!(await ask({ title: `${tracks.length}곡 삭제`, text: `"${name}"에서 ${tracks.length}곡을 지웁니다.${warning} 지운 곡은 되돌릴 수 없습니다. 지울 곡: ${songNames(selectedOf(p))}`, ok: "삭제" }))) return;
   p.selected.clear();
   enqueue({
     label: `"${name}"에서 ${tracks.length}곡 삭제`,
