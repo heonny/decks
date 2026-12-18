@@ -8,6 +8,8 @@ let pane = null;
 // 곡마다 { track: 이용할 수 없는 곡, choice: 고른 대체 곡의 videoId, 안 골랐으면 "" }
 let items = [];
 
+const ytMusic = (path, params) => `https://music.youtube.com/${path}?${new URLSearchParams(params)}`;
+const link = (href, textContent, title) => el("a", { href, textContent, title, target: "_blank", rel: "noopener" });
 const detail = (t) => [t.artists, t.album, t.duration].filter(Boolean).join(" · ");
 
 // 검색 첫 결과가 엉뚱한 곡일 때가 있어 곡명이 같고 아티스트가 한쪽에 포함될 때만 미리 고른다.
@@ -31,7 +33,8 @@ function candidate(item, name, videoId, thumb, title, sub) {
   const text = el("span", { textContent: title + " " });
   text.append(el("small", { textContent: sub }));
   const label = el("label", { className: "cand" });
-  label.append(radio, thumb ? el("img", { src: thumb, loading: "lazy", alt: "" }) : el("span"), text);
+  label.append(radio, thumb ? el("img", { src: thumb, loading: "lazy", alt: "" }) : el("span"), text,
+    videoId ? Object.assign(link(ytMusic("watch", { v: videoId }), "듣기", "YouTube Music에서 이 곡을 엽니다"), { ariaLabel: `${title} YouTube Music에서 듣기` }) : el("span"));
   return label;
 }
 
@@ -60,8 +63,12 @@ function section(item, k) {
   };
   // Enter가 대화상자 폼을 제출해 교체가 실행되지 않도록 검색으로 돌린다.
   input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); item.search(); } };
+  const searchLink = link("", "YouTube Music에서 검색", "이 검색어로 YouTube Music 검색 결과를 엽니다");
+  const syncLink = () => (searchLink.href = ytMusic("search", { q: input.value.trim() }));
+  input.addEventListener("input", syncLink);
+  syncLink();
   const query = el("div", { className: "query" });
-  query.append(input, el("button", { type: "button", textContent: "검색", onclick: () => item.search() }));
+  query.append(input, el("button", { type: "button", textContent: "검색", onclick: () => item.search() }), searchLink);
   const box = el("section", { className: "fixitem" });
   box.append(el("div", { className: "orig", textContent: t.title + " " }), query, list);
   box.firstChild.append(el("small", { textContent: detail(t) }));

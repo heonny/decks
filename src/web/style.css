@@ -84,9 +84,10 @@ label { display: inline-flex; gap: 4px; align-items: center; color: var(--muted)
 #replace .fixitem { padding: 10px 0; border-top: 1px solid var(--line); }
 #replace .orig { font-weight: 600; margin-bottom: 6px; }
 #replace .orig small { font-weight: normal; color: var(--muted); }
-#replace .query { display: flex; gap: 6px; margin-bottom: 4px; }
+#replace .query { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
 #replace .query input { flex: 1; }
-#replace .cand { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 4px; border-radius: 6px; color: var(--text); cursor: pointer; }
+#replace a { color: var(--accent); white-space: nowrap; }
+#replace .cand { display: grid; grid-template-columns: 14px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 6px; color: var(--text); cursor: pointer; }
 #replace .cand:hover { background: var(--hover); }
 #replace .cand img { width: 28px; height: 28px; border-radius: 3px; object-fit: cover; background: var(--line); }
 #replace .cand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
