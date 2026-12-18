@@ -22,6 +22,8 @@ WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/fonts/PretendardVariable.woff2": ("fonts/PretendardVariable.woff2", "font/woff2"),
+    "/fonts/Outfit-700.woff2": ("fonts/Outfit-700.woff2", "font/woff2"),
     **{f"/{name}": (name, "text/javascript; charset=utf-8")
        for name in ("main.js", "dom.js", "api.js", "auth-dialog.js", "panes.js", "queue.js", "replace-dialog.js")},
 }
