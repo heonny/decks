@@ -1,12 +1,14 @@
 import { $, ask, setStatus } from "./dom.js";
 import { api, authRestored } from "./api.js";
 
-const AUTH_LABELS = {
-  checking: () => "인증 확인 중…",
-  ok: (account) => `${account || "YouTube Music"} 연결됨`,
-  none: () => "연결 안 됨",
-  expired: () => "인증 만료",
-  unknown: () => "인증 확인 실패",
+// 버튼에는 아이디와 상태 점만 보이고, 상태 설명은 툴팁과 스크린리더용 이름에 담는다.
+// 아이디를 모르는 상태에서는 아이디 대신 짧은 상태 이름을 보인다.
+const AUTH_STATES = {
+  checking: { label: "확인 중", text: "인증 확인 중" },
+  ok: { text: "연결됨. 눌러서 연결 정보 보기, 인증 해제" },
+  none: { label: "로그인", text: "연결 안 됨. 눌러서 YouTube Music에 연결" },
+  expired: { label: "다시 로그인", text: "인증 만료. 눌러서 다시 연결" },
+  unknown: { label: "확인 실패", text: "인증 확인 실패. 눌러서 다시 연결" },
 };
 export let authState = { kind: "checking", account: "" };
 
@@ -16,8 +18,12 @@ export function renderAuth(state) {
   const { kind, account } = authState;
   const pill = $("authOpen");
   pill.className = `auth-pill ${kind}`;
-  pill.lastChild.textContent = AUTH_LABELS[kind](account);
-  pill.title = kind === "ok" ? "연결 정보 보기, 인증 해제" : "눌러서 YouTube Music에 연결";
+  const { label, text } = AUTH_STATES[kind];
+  const shown = account || label || "YouTube Music";
+  pill.lastChild.textContent = shown;
+  pill.title = `${shown}. ${text}`;
+  // 음성 제어로 보이는 글자를 불러 누를 수 있게 접근성 이름도 보이는 글자로 시작한다.
+  pill.ariaLabel = pill.title;
   const saved = kind === "ok" || kind === "expired";
   $("authAccount").hidden = !saved;
   $("authAccount").textContent = kind === "ok"
@@ -43,7 +49,8 @@ function closeAuth() {
 // 로그아웃 뒤와 다시 연결된 뒤에 화면을 어떻게 바꿀지는 main.js가 정한다.
 export function initAuthDialog({ onLogout, onConnected }) {
   addEventListener("authexpired", (e) => {
-    renderAuth({ kind: "expired" });
+    // 만료돼도 어느 계정이 풀렸는지 보이게 아이디는 남긴다.
+    renderAuth({ kind: "expired", account: authState.account });
     openAuth(e.detail);
   });
   $("authOpen").onclick = () => openAuth();
