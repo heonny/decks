@@ -10,7 +10,10 @@ import ytmusicapi
 from ytmusicapi import YTMusic
 
 # 프로젝트 폴더 밖에 두어 git이나 폴더 공유로 쿠키가 새지 않게 한다.
-AUTH_PATH = Path.home() / ".config" / "yt-helper" / "browser.json"
+CONFIG_DIR = Path.home() / ".config" / "decks"
+AUTH_PATH = CONFIG_DIR / "browser.json"
+# 이름을 Decks로 바꾸기 전의 설정 폴더. 저장된 쿠키를 다시 붙여넣지 않게 첫 실행 때 옮긴다.
+OLD_CONFIG_DIR = Path.home() / ".config" / "yt-helper"
 LEGACY_AUTH_PATH = Path(__file__).resolve().parents[2] / "browser.json"
 # -H/-b 인자의 값. bash 형식은 '...'이나 $'...', Windows cmd 형식은 ^ 이스케이프를 푼 뒤 "..."로 남는다.
 CURL_ARG = re.compile(r"""(-H|--header|-b|--cookie)\s+(?:\$'((?:[^'\\]|\\.)*)'|'([^']*)'|"((?:[^"\\]|\\.)*)")""")
@@ -99,6 +102,20 @@ def logout(body):
     return auth_status()
 
 
+def migrate_old_config_dir():
+    if not OLD_CONFIG_DIR.exists():
+        return
+    if CONFIG_DIR.exists():
+        print(f"이전 설정 폴더 {OLD_CONFIG_DIR}가 남아 있습니다. 로그인 쿠키가 들어 있을 수 있으니 필요 없으면 지우세요.")
+        return
+    try:
+        # 폴더째 옮겨 쿠키 파일의 600, 폴더의 700 권한이 그대로 유지된다.
+        OLD_CONFIG_DIR.rename(CONFIG_DIR)
+        print(f"설정 폴더를 {CONFIG_DIR}로 옮겼습니다.")
+    except OSError as e:
+        print(f"설정 폴더를 {CONFIG_DIR}로 옮기지 못했습니다. 직접 옮기거나 다시 연결하세요. ({e})")
+
+
 def migrate_legacy_auth():
     if not LEGACY_AUTH_PATH.exists():
         return
@@ -129,6 +146,7 @@ def check_private(path, mode):
 
 
 def load_saved_auth():
+    migrate_old_config_dir()
     migrate_legacy_auth()
     if not AUTH_PATH.exists():
         return

@@ -19,7 +19,11 @@ button:disabled { opacity: .5; cursor: default; }
 label { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); user-select: none; white-space: nowrap; }
 
 .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.top strong { font-size: 14px; }
+.brand { display: flex; align-items: center; gap: 7px; font-size: 15px; letter-spacing: .01em; }
+.brand svg { width: 22px; height: 22px; }
+.brand .back { fill: currentColor; }
+.brand .front { fill: var(--accent); }
+.brand .hole { fill: #fff; }
 #status { color: var(--muted); flex: 1; min-width: 200px; }
 .top .icon + .icon { margin-left: -6px; }
 #layout .to-row, #layout.col .to-col { display: none; }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>
+    .back { fill: #1a1a1a; }
+    @media (prefers-color-scheme: dark) { .back { fill: #e8e8e8; } }
+  </style>
+  <mask id="cut"><rect width="24" height="24" fill="#fff"/><circle cx="15.5" cy="12" r="8.6"/></mask>
+  <circle class="back" cx="8.5" cy="12" r="7" mask="url(#cut)"/>
+  <circle cx="15.5" cy="12" r="7" fill="#d61f26"/>
+  <circle cx="15.5" cy="12" r="1.8" fill="#fff"/>
+</svg>
