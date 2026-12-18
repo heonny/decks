@@ -79,7 +79,8 @@ addEventListener("beforeunload", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Delete" && e.key !== "Backspace") return;
   // 전체 선택 체크박스에 포커스가 남아 있어도 지울 수 있게 글자를 입력하는 칸만 건너뛴다.
-  if (e.target.closest("input:not([type=checkbox]), select, textarea") || !activePane) return;
+  // 확인 창 같은 대화상자가 떠 있을 때는 그 창의 키 입력으로 두어 삭제가 겹쳐 뜨지 않게 한다.
+  if (e.target.closest("input:not([type=checkbox]), select, textarea, dialog") || !activePane) return;
   e.preventDefault();
   removeSelected(activePane);
 });

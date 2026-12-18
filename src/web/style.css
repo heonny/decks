@@ -69,13 +69,13 @@ a.icon { border: 1px solid var(--line); border-radius: 6px; color: inherit; }
 .row.dup .name { opacity: .55; }
 .row.gstart { border-top: 2px solid var(--muted); }
 .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
-#help { max-width: 560px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 20px; line-height: 1.6; }
-#help::backdrop { background: rgb(0 0 0 / .45); }
-#help h2 { margin: 0 0 4px; font-size: 16px; }
+#help, #confirm { max-width: 560px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 20px; line-height: 1.6; }
+#help::backdrop, #confirm::backdrop { background: rgb(0 0 0 / .45); }
+#help h2, #confirm h2 { margin: 0 0 4px; font-size: 16px; }
 #help h3 { margin: 14px 0 2px; font-size: 13px; }
 #help ul { margin: 0; padding-left: 18px; color: var(--muted); }
 #help kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-#help .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+#help .actions, #confirm .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 #auth { max-width: 640px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 20px; }
 #auth::backdrop { background: rgb(0 0 0 / .45); }
 #auth h2 { margin: 0 0 8px; font-size: 16px; }
@@ -128,3 +128,5 @@ button.icon.danger:hover:not(:disabled) { border-color: var(--accent); backgroun
 .cols.selecting { background: var(--sel); }
 .cols.selecting .sort { display: none; }
 .cols.selecting .selbar { display: flex; }
+#confirm { max-width: 420px; }
+#confirmText { margin: 8px 0 0; color: var(--muted); }

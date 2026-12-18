@@ -49,6 +49,17 @@
   </form>
 </dialog>
 
+<dialog id="confirm" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <form method="dialog">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button value="cancel" autofocus>취소</button>
+      <button value="ok" id="confirmOk" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="help">
   <form method="dialog">
     <h2>사용법</h2>

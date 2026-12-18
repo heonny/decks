@@ -1,4 +1,4 @@
-import { $, setStatus } from "./dom.js";
+import { $, ask, setStatus } from "./dom.js";
 import { api, waitForAuth } from "./api.js";
 import { deleted, hidden, hideKey, load, panes, playlists, refreshPlaylists, render, titleOf, wholeGroupsSelected } from "./panes.js";
 
@@ -81,7 +81,7 @@ const idsOf = ({ videoId, setVideoId }) => ({ videoId, setVideoId });
 const pickedOf = (p) => p.tracks.filter((t) => p.selected.has(t.i)).map(idsOf);
 
 // single이 있으면 선택 대신 그 곡만 보내고, 고르던 선택은 건드리지 않는다.
-export function transfer(from, to, { single = null, move = false } = {}) {
+export async function transfer(from, to, { single = null, move = false } = {}) {
   if (!from || from === to || !(single || from.selected.size)) return;
   if (!to.id) return setStatus("반대쪽에서 넣을 재생목록을 먼저 고르세요.");
   if (from.id === to.id) return setStatus("같은 재생목록끼리는 보낼 수 없습니다.");
@@ -89,7 +89,7 @@ export function transfer(from, to, { single = null, move = false } = {}) {
   const [fromId, toId, fromName, toName] = [from.id, to.id, titleOf(from.id), titleOf(to.id)];
   if (!to.owned) return setStatus(`"${toName}"은 내 재생목록이 아니라 곡을 넣을 수 없습니다.`);
   if (move && !from.owned) return setStatus(`"${fromName}"은 내 재생목록이 아니라 곡을 뺄 수 없습니다. 복사하세요.`);
-  if (move && tracks.length >= BULK_CONFIRM && !confirm(`"${fromName}"에서 ${tracks.length}곡을 빼서 "${toName}"로 옮길까요?`)) return;
+  if (move && tracks.length >= BULK_CONFIRM && !(await ask({ title: `${tracks.length}곡 이동`, text: `"${fromName}"에서 ${tracks.length}곡을 빼서 "${toName}"로 옮깁니다.`, ok: "이동" }))) return;
   if (!single) from.selected.clear();
   enqueue({
     label: `"${toName}"에 ${tracks.length}곡 ${move ? "이동" : "추가"}`,
@@ -103,15 +103,15 @@ export function transfer(from, to, { single = null, move = false } = {}) {
   panes.forEach(render);
 }
 
-export function removeSelected(p) {
+export async function removeSelected(p) {
   if (!p.selected.size) return;
   if (!p.owned) return setStatus(`"${titleOf(p.id)}"은 내 재생목록이 아니라 곡을 삭제할 수 없습니다.`);
   const tracks = pickedOf(p);
   const [id, name] = [p.id, titleOf(p.id)];
   // 같은 곡의 복사본을 모두 지우는 경우는 곡 수가 적어도 묻는다.
   const wiped = wholeGroupsSelected(p);
-  const warning = wiped ? `\n중복 곡 ${wiped}개는 남는 복사본 없이 모두 지워집니다.` : "";
-  if ((tracks.length >= BULK_CONFIRM || wiped) && !confirm(`"${name}"에서 선택한 ${tracks.length}곡을 삭제할까요?${warning}`)) return;
+  const warning = wiped ? ` 중복 곡 ${wiped}개는 남는 복사본 없이 모두 지워집니다.` : "";
+  if ((tracks.length >= BULK_CONFIRM || wiped) && !(await ask({ title: `${tracks.length}곡 삭제`, text: `"${name}"에서 선택한 ${tracks.length}곡을 지웁니다.${warning} 지운 곡은 되돌릴 수 없습니다.`, ok: "삭제" }))) return;
   p.selected.clear();
   enqueue({
     label: `"${name}"에서 ${tracks.length}곡 삭제`,
@@ -122,10 +122,10 @@ export function removeSelected(p) {
   panes.forEach(render);
 }
 
-export function deletePlaylist(p) {
+export async function deletePlaylist(p) {
   if (!p.id) return;
   const [id, name] = [p.id, titleOf(p.id)];
-  if (!confirm(`재생목록 "${name}" (${p.tracks.length}곡)을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.`)) return;
+  if (!(await ask({ title: "재생목록 삭제", text: `"${name}" (${p.tracks.length}곡)을 삭제합니다. 삭제하면 되돌릴 수 없습니다.`, ok: "삭제" }))) return;
   enqueue({
     label: `재생목록 "${name}" 삭제`,
     work: async () => {
@@ -137,10 +137,10 @@ export function deletePlaylist(p) {
   });
 }
 
-export function shufflePlaylist(p) {
+export async function shufflePlaylist(p) {
   if (!p.owned) return setStatus(`"${titleOf(p.id)}"은 내 재생목록이 아니라 섞을 수 없습니다.`);
   const [id, name] = [p.id, titleOf(p.id)];
-  if (!confirm(`재생목록 "${name}" (${(p.shown || p.tracks).length}곡)의 순서를 무작위로 섞을까요?\n지금 순서는 되돌릴 수 없습니다.`)) return;
+  if (!(await ask({ title: "곡 순서 섞기", text: `"${name}" (${(p.shown || p.tracks).length}곡)의 순서를 무작위로 섞습니다. 지금 순서는 되돌릴 수 없습니다.`, ok: "섞기" }))) return;
   // 화면 정렬이 켜져 있으면 섞인 순서가 보이지 않아 원래 순서 보기로 돌린다.
   p.sort = { key: "", dir: 1 };
   render(p);

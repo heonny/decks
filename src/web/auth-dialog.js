@@ -1,4 +1,4 @@
-import { $, setStatus } from "./dom.js";
+import { $, ask, setStatus } from "./dom.js";
 import { api, authRestored } from "./api.js";
 
 const AUTH_LABELS = {
@@ -49,7 +49,7 @@ export function initAuthDialog({ onLogout, onConnected }) {
   $("authOpen").onclick = () => openAuth();
   $("authCancel").onclick = closeAuth;
   $("authLogout").onclick = async () => {
-    if (!confirm("인증을 해제할까요? 저장된 로그인 쿠키 파일을 지웁니다.")) return;
+    if (!(await ask({ title: "인증 해제", text: "저장된 로그인 쿠키 파일을 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", ok: "해제" }))) return;
     try {
       await api("/api/logout", {});
     } catch (e) {
