@@ -5,6 +5,7 @@
 <h1 align="center">Decks</h1>
 
 <p align="center">
+  <a href="https://github.com/heonny/decks/releases"><img src="https://img.shields.io/github/v/release/heonny/decks" alt="최신 릴리즈"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9 이상">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey" alt="macOS, Windows">
@@ -46,6 +47,7 @@ YouTube Music 재생목록 두 개를 나란히 띄워 놓고, 곡을 끌어다 
 
 - [사용 가이드](docs/USAGE.md): 기능별 자세한 동작, 연결과 인증, 실행 세부, 보안
 - [브랜딩과 철학](docs/BRAND.md): 이름, 로고, 색, 말투의 기준
+- [변경 기록](CHANGELOG.md): 버전별 변경과 버전 번호 규칙
 
 ## 파일 구성
 
