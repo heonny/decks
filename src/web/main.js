@@ -9,13 +9,14 @@ import { openReplace } from "./replace-dialog.js";
 for (const p of panes) {
   p.q(".new").onclick = () => createPlaylist(p);
   p.q(".send").onclick = () => transfer(p, p.other);
+  p.q(".sendmove").onclick = () => transfer(p, p.other, { move: true });
   p.q(".rm").onclick = () => removeSelected(p);
   p.q(".del").onclick = () => deletePlaylist(p);
   p.q(".shuffle").onclick = () => shufflePlaylist(p);
   p.q(".order").onchange = () => sortPlaylist(p, p.q(".order").value);
   p.q(".fix").onclick = () => openReplace(p);
   const list = p.q(".list");
-  list.ondrop = (e) => { e.preventDefault(); list.classList.remove("drop"); transfer(dragFrom, p, dragOnly); };
+  list.ondrop = (e) => { e.preventDefault(); list.classList.remove("drop"); transfer(dragFrom, p, { single: dragOnly, move: e.altKey && dragFrom.owned }); };
 }
 
 initAuthDialog({
@@ -28,7 +29,9 @@ initAuthDialog({
 
 function setLayout(col) {
   $("panes").classList.toggle("col", col);
-  $("layout").textContent = col ? "좌우로 보기" : "위아래로 보기";
+  $("layout").classList.toggle("col", col);
+  $("layout").title = col ? "좌우로 보기" : "위아래로 보기";
+  $("layout").ariaLabel = $("layout").title;
   try { localStorage.setItem("layout", col ? "col" : "row"); } catch {}
 }
 async function refreshAll() {
@@ -43,6 +46,7 @@ async function refreshAll() {
   }
 }
 $("refresh").onclick = refreshAll;
+$("helpOpen").onclick = () => $("help").showModal();
 
 // Cmd+R로 새로 고쳐도 보던 재생목록, 검색어, 정렬, 스크롤 위치로 돌아오도록 탭 단위로 저장한다.
 addEventListener("pagehide", () => {
@@ -71,16 +75,20 @@ addEventListener("beforeunload", (e) => {
   e.returnValue = "";
 });
 
-// 맥 키보드의 delete 키는 Backspace로 들어온다. 검색창 등에서 글자를 지울 때는 무시한다.
+// 맥 키보드의 delete 키는 Backspace로 들어온다.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Delete" && e.key !== "Backspace") return;
-  if (e.target.closest("input, select, textarea") || !activePane) return;
+  // 전체 선택 체크박스에 포커스가 남아 있어도 지울 수 있게 글자를 입력하는 칸만 건너뛴다.
+  if (e.target.closest("input:not([type=checkbox]), select, textarea") || !activePane) return;
   e.preventDefault();
   removeSelected(activePane);
 });
 
 $("layout").onclick = () => setLayout(!$("panes").classList.contains("col"));
-try { setLayout(localStorage.getItem("layout") === "col"); } catch {}
+// 저장소를 못 읽어도 버튼 이름은 붙도록 setLayout은 try 밖에서 부른다.
+let savedCol = false;
+try { savedCol = localStorage.getItem("layout") === "col"; } catch {}
+setLayout(savedCol);
 
 api("/api/auth")
   .then((auth) => {

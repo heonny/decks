@@ -13,6 +13,7 @@ const PLAYLIST_GROUPS = [["mine", "내 재생목록"], ["others", "저장한 남
 export const hidden = new Set();
 export const hideKey = (playlistId, t) => `${playlistId}|${t.setVideoId}`;
 export const titleOf = (id) => (playlists.find((p) => p.id === id) || {}).title || id;
+const MOVE_KEY = /Mac/.test(navigator.userAgent) ? "Option" : "Alt";
 const collator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" });
 
 // 공백과 특수문자를 지우고 글자와 숫자만 남겨, 표기만 다르거나 다른 앨범에 실린 같은 곡을 같은 곡으로 본다.
@@ -25,7 +26,7 @@ function songKey(t) {
 function makePane(root) {
   root.append($("paneTpl").content.cloneNode(true));
   const q = (s) => root.querySelector(s);
-  const p = { id: "", owned: false, sorts: [], tracks: [], selected: new Set(), visible: [], rows: [], repeats: new Set(), dupGroup: new Map(), last: null, sort: { key: "", dir: 1 }, loadSeq: 0, loading: null, q };
+  const p = { id: "", view: "all", owned: false, sorts: [], tracks: [], selected: new Set(), visible: [], rows: [], repeats: new Set(), dupGroup: new Map(), last: null, sort: { key: "", dir: 1 }, loadSeq: 0, loading: null, q };
   const list = q(".list");
   p.root = root;
   root.addEventListener("mousedown", () => (activePane = p));
@@ -39,18 +40,26 @@ function makePane(root) {
   }));
   q(".pl").onchange = () => load(p, q(".pl").value).catch((e) => setStatus("오류: " + e.message));
   q(".search").oninput = () => { p.last = null; render(p); };
-  q(".only").onchange = () => { p.last = null; render(p); };
-  q(".dupsonly").onchange = () => { p.last = null; render(p); };
-  q(".goneonly").onchange = () => { p.last = null; render(p); };
-  q(".all").onclick = () => { p.visible.forEach((t) => p.selected.add(t.i)); paint(p); };
-  q(".clear").onclick = () => { p.selected.clear(); paint(p); };
-  // 원본은 빼고 중복 항목만 골라, "선택 곡 삭제"를 누르면 곡마다 하나씩만 남게 한다.
+  root.querySelectorAll(".view").forEach((button) => (button.onclick = () => { p.view = button.dataset.view; p.last = null; render(p); }));
+  // 보이는 곡이 모두 골라져 있으면 그 곡들만 풀고, 아니면 보이는 곡을 모두 고른다. 숨은 곡의 선택은 건드리지 않는다.
+  q(".pickall").onclick = () => {
+    const all = p.visible.length && p.visible.every((t) => p.selected.has(t.i));
+    p.visible.forEach((t) => (all ? p.selected.delete(t.i) : p.selected.add(t.i)));
+    paint(p);
+  };
+  // "선택됨" 탭에서 풀면 탭이 비므로 다시 그려 "전체"로 돌아가게 한다.
+  q(".clear").onclick = () => { p.selected.clear(); p.view === "selected" ? render(p) : paint(p); };
+  // 원본은 빼고 중복 항목만 골라, 선택 막대의 "삭제"를 누르면 곡마다 하나씩만 남게 한다.
   q(".dups").onclick = () => { p.selected = new Set(p.visible.filter((t) => p.repeats.has(t.i)).map((t) => t.i)); p.last = null; paint(p); };
 
   list.ondragover = (e) => {
     if (!dragFrom || dragFrom === p) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = $("move").checked ? "move" : "copy";
+    // 드래그 이미지는 시작할 때 고정되므로, 놓으면 무엇이 일어날지는 놓을 목록 위에 보여 준다.
+    // 남의 재생목록에서는 곡을 뺄 수 없어 transfer가 이동을 거부하므로 복사로 안내한다.
+    const move = e.altKey && dragFrom.owned;
+    e.dataTransfer.dropEffect = move ? "move" : "copy";
+    list.dataset.op = `${dragOnly ? 1 : dragFrom.selected.size}곡 ${move ? "이동 (원본에서 뺌)" : `복사 · ${MOVE_KEY}을 누른 채 놓으면 이동`}`;
     list.classList.add("drop");
   };
   list.ondragleave = (e) => { if (!list.contains(e.relatedTarget)) list.classList.remove("drop"); };
@@ -167,12 +176,11 @@ export function render(p) {
   // 드래그 중에 노드를 바꾸면 드래그가 끊기므로 dragend 때 그린다.
   if (dragFrom) { p.stale = true; return; }
   const q = p.q(".search").value.trim().toLowerCase();
-  const only = p.q(".only").checked;
-  const dupsOnly = p.q(".dupsonly").checked;
-  const goneOnly = p.q(".goneonly").checked;
   const otherIds = new Set(p.other.tracks.map((t) => t.videoId));
   p.shown = p.tracks.filter((t) => !hidden.has(hideKey(p.id, t)));
   p.gone = p.shown.filter((t) => !t.available);
+  // 반대쪽에 재생목록이 없으면 모든 곡이 "없음"이 되어 의미가 없으므로 비워 둔다.
+  p.missing = p.other.id ? p.shown.filter((t) => !otherIds.has(t.videoId)) : [];
   const groups = new Map();
   for (const t of p.shown) {
     const key = songKey(t);
@@ -187,8 +195,13 @@ export function render(p) {
     const n = dupGroup.size;
     group.forEach((t, k) => { dupGroup.set(t.i, n); if (k) p.repeats.add(t.i); });
   }
+  // 중복을 지우거나 곡을 교체해 보던 탭이 비면 전체로 돌아간다.
+  if (p.view !== "all" && !viewCounts(p)[p.view]) p.view = "all";
+  const dupsOnly = p.view === "dups";
+  const goneOnly = p.view === "gone";
   p.visible = p.shown.filter((t) =>
-    (!only || p.selected.has(t.i)) &&
+    (p.view !== "selected" || p.selected.has(t.i)) &&
+    (p.view !== "missing" || !otherIds.has(t.videoId)) &&
     (!dupsOnly || dupGroup.has(t.i)) &&
     (!goneOnly || !t.available) &&
     (!q || `${t.title} ${t.artists} ${t.album}`.toLowerCase().includes(q)));
@@ -203,7 +216,9 @@ export function render(p) {
 
   p.rows = p.visible.map((t, pos) => {
     const dup = otherIds.has(t.videoId);
-    const name = el("div", { className: "name", textContent: t.title });
+    // 제목만 두 줄에서 자르고 태그는 따로 두어, 제목이 길어도 태그가 잘리지 않게 한다.
+    const name = el("div", { className: "name" });
+    name.append(el("span", { className: "title", textContent: t.title, title: t.title }));
     if (p.repeats.has(t.i)) name.append(el("span", { className: "tag", textContent: "중복" }));
     if (dup) name.append(el("span", { className: "tag", textContent: "반대쪽에 있음" }));
     if (!t.available) name.append(el("span", { className: "tag gone", textContent: "이용 불가" }));
@@ -213,7 +228,7 @@ export function render(p) {
       el("input", { type: "checkbox", tabIndex: -1 }),
       el("img", { src: t.thumb, loading: "lazy", alt: "" }),
       name,
-      // 중복만 볼 때는 어느 쪽을 남길지 고를 수 있게 앨범도 보여 준다.
+      // 중복 탭에서는 어느 쪽을 남길지, 이용 불가 탭에서는 어떤 판인지 알 수 있게 앨범도 보여 준다.
       el("div", { className: "artist", textContent: (dupsOnly || goneOnly) && t.album ? `${t.artists} · ${t.album}` : t.artists }));
     row.onclick = (e) => toggle(p, pos, e.shiftKey);
     row.ondragstart = (e) => startDrag(p, t, e);
@@ -227,22 +242,46 @@ export function render(p) {
   paint(p);
 }
 
+// 중복은 남길 원본을 뺀 복사본 수다. "중복 선택"이 고르는 곡 수와 같다.
+const viewCounts = (p) => ({ all: (p.shown || p.tracks).length, selected: p.selected.size, dups: p.repeats.size, gone: p.gone?.length || 0, missing: p.missing?.length || 0 });
+
 function paint(p) {
   p.rows.forEach((row, pos) => {
     const on = p.selected.has(p.visible[pos].i);
     row.classList.toggle("on", on);
     row.firstChild.checked = on;
   });
-  const count = p.loading ? `${p.loading.done}/${p.loading.total || "?"}곡 불러오는 중` : `${(p.shown || p.tracks).length}곡`;
-  p.q(".info").textContent = p.id ? `${count} · 선택 ${p.selected.size}` + (p.repeats.size ? ` · 중복 ${p.repeats.size}` : "") + (p.gone?.length ? ` · 이용 불가 ${p.gone.length}` : "") + (p.owned ? "" : " · 읽기 전용") : "";
+  const counts = viewCounts(p);
+  p.root.querySelectorAll(".view").forEach((button) => {
+    const { view } = button.dataset;
+    button.hidden = view !== "all" && !counts[view] && p.view !== view;
+    button.classList.toggle("on", view === p.view);
+    button.setAttribute("aria-pressed", view === p.view);
+    button.lastChild.textContent = counts[view];
+  });
+  p.q(".views").hidden = !p.id;
+  p.q(".info").textContent = p.loading ? `${p.loading.done}/${p.loading.total || "?"}곡 불러오는 중` : p.id && !p.owned ? "읽기 전용" : "";
+  const viewbar = p.q(".viewbar");
+  viewbar.hidden = p.view !== "dups" && p.view !== "gone";
+  p.q(".dups").hidden = p.view !== "dups";
+  p.q(".fix").hidden = p.view !== "gone";
+  p.q(".viewnote").textContent = p.view === "dups"
+    ? `같은 곡의 복사본 ${counts.dups}곡. 묶음마다 처음 곡을 남기고 나머지를 고를 수 있습니다.`
+    : `재생할 수 없는 곡 ${counts.gone}곡. 같은 곡을 다시 찾아 그 자리에 바꿔 넣을 수 있습니다.` + (p.owned ? "" : " 읽기 전용이라 바꿀 수 없습니다.");
   p.q(".dups").disabled = !p.repeats.size;
-  p.q(".fix").disabled = !p.owned || !p.gone?.length;
-  p.q(".send").disabled = !p.selected.size;
-  p.q(".rm").disabled = !p.owned || !p.selected.size;
-  // LM(좋아요), 리캡(LR…), 에피소드 목록 같은 시스템 목록은 지울 수 없게 PL로 시작하는 내 재생목록만 허용한다.
+  p.q(".fix").disabled = !p.owned || !counts.gone;
+  const allPicked = p.visible.length > 0 && p.visible.every((t) => p.selected.has(t.i));
+  Object.assign(p.q(".pickall"), { checked: allPicked, indeterminate: !allPicked && p.selected.size > 0, disabled: !p.visible.length });
+  p.q(".cols").classList.toggle("selecting", p.selected.size > 0);
+  p.q(".selcount").textContent = `${p.selected.size}곡 선택`;
+  p.q(".rm").disabled = !p.owned;
+  p.q(".sendmove").disabled = !p.owned;
+  p.q(".rm").title = p.owned ? "" : "내 재생목록이 아니라 곡을 지울 수 없습니다";
   p.q(".del").disabled = !p.owned || !p.id.startsWith("PL");
   p.q(".shuffle").disabled = !p.owned || !!p.loading || p.tracks.length < 2;
-  p.q(".order").disabled = !p.owned || !!p.loading || !p.sorts.length;
+  // 서버의 sort_menu는 남의 재생목록에 빈 목록을 주므로 빈 상자 대신 숨긴다.
+  p.q(".order").hidden = !p.sorts.length;
+  p.q(".order").disabled = !p.owned || !!p.loading;
 }
 
 function toggle(p, pos, range) {
