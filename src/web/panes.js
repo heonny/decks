@@ -31,8 +31,9 @@ function songKey(t) {
 function makePane(root) {
   root.append($("paneTpl").content.cloneNode(true));
   const q = (s) => root.querySelector(s);
-  const p = { id: "", view: "all", owned: false, sorts: [], tracks: [], selected: new Set(), visible: [], rows: [], repeats: new Set(), dupGroup: new Map(), last: null, sort: { key: "", dir: 1 }, loadSeq: 0, loading: null, q };
+  const p = { id: "", view: "all", owned: false, sorts: [], tracks: [], selected: new Set(), visible: [], rows: [], repeats: new Set(), dupGroup: new Map(), last: null, sort: { key: "", dir: 1 }, loadSeq: 0, loading: null, failed: false, q };
   const list = q(".list");
+  p.idle = q(".empty");
   p.root = root;
   root.addEventListener("mousedown", () => (activePane = p));
 
@@ -140,6 +141,7 @@ export async function load(p, id) {
   const seq = ++p.loadSeq;
   p.id = id;
   p.last = null;
+  p.failed = false;
   if (!sameList) { p.selected.clear(); p.tracks = []; p.owned = false; setSorts(p, []); render(p); p.q(".list").scrollTop = 0; }
   if (!id) { setLoading(p, null); return render(p.other); }
   setLoading(p, 0, null);
@@ -172,6 +174,9 @@ export async function load(p, id) {
     apply();
     render(p.other);
     if (sameList) p.q(".list").scrollTop = scroll;
+  } catch (e) {
+    if (p.loadSeq === seq) { p.failed = true; render(p); }
+    throw e;
   } finally {
     if (p.loadSeq === seq) setLoading(p, null);
   }
@@ -268,7 +273,7 @@ export function render(p) {
 
   const list = p.q(".list");
   if (p.rows.length) placeRows(list, p.rows);
-  else list.replaceChildren(el("div", { className: "empty", textContent: !p.id ? "재생목록을 고르세요" : p.shown.length ? "검색 결과 없음" : "빈 재생목록 (반대쪽에서 곡을 드래그하세요)" }));
+  else list.replaceChildren(!p.id ? p.idle : el("div", { className: "empty", textContent: p.shown.length ? "검색 결과 없음" : p.failed ? "불러오지 못했습니다. 위쪽 갱신 버튼으로 다시 받으세요" : "빈 재생목록 (반대쪽에서 곡을 드래그하세요)" }));
   paint(p);
 }
 

@@ -16,6 +16,7 @@ export let authState = { kind: "checking", account: "" };
 export function renderAuth(state) {
   if (state) authState = state;
   const { kind, account } = authState;
+  document.body.dataset.auth = kind;
   const pill = $("authOpen");
   pill.className = `auth-pill ${kind}`;
   const { label, text } = AUTH_STATES[kind];
@@ -47,24 +48,32 @@ function closeAuth() {
 }
 
 const KEEP_ALIVE_MS = 60_000;
+let keepAlive = null;
 
 // 서버 모드에서는 신호가 끊기면 서버가 쿠키를 지운다. 화면이 열려 있는 동안만 신호를 보낸다.
 export function startMemoryOnlyMode() {
+  if (keepAlive) return;
   $("authNoteLocal").hidden = true;
   $("authNoteHosted").hidden = false;
-  setInterval(() => api("/api/auth").catch(() => {}), KEEP_ALIVE_MS);
+  keepAlive = setInterval(async () => {
+    const auth = await api("/api/auth").catch(() => null);
+    // 서버가 다시 켜지거나 신호가 오래 끊겨 쿠키가 지워졌으면, 다음 작업이 실패하기 전에 상태 버튼으로 알린다.
+    if (auth && !auth.ok && authState.kind === "ok") renderAuth({ kind: "expired", account: authState.account });
+  }, KEEP_ALIVE_MS);
 }
 
 // 로그아웃 뒤와 다시 연결된 뒤에 화면을 어떻게 바꿀지는 main.js가 정한다.
-export function initAuthDialog({ onLogout, onConnected }) {
+export function initAuthDialog({ logoutBlocker, onLogout, onConnected }) {
   addEventListener("authexpired", (e) => {
     // 만료돼도 어느 계정이 풀렸는지 보이게 아이디는 남긴다.
-    renderAuth({ kind: "expired", account: authState.account });
+    if (authState.kind !== "none") renderAuth({ kind: "expired", account: authState.account });
     openAuth(e.detail);
   });
   $("authOpen").onclick = () => openAuth();
   $("authCancel").onclick = closeAuth;
   $("authLogout").onclick = async () => {
+    const blocked = logoutBlocker();
+    if (blocked) return ($("authError").textContent = blocked);
     if (!(await ask({ title: "인증 해제", text: "보관 중인 로그인 쿠키를 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", ok: "해제" }))) return;
     try {
       await api("/api/logout", {});
@@ -84,17 +93,25 @@ export function initAuthDialog({ onLogout, onConnected }) {
     if (!text) return $("authText").focus();
     $("authSubmit").disabled = true;
     $("authError").textContent = "확인 중…";
-    let account;
+    let account, memoryOnly;
     try {
-      ({ account } = await api("/api/auth", { text }));
+      ({ account, memoryOnly } = await api("/api/auth", { text }));
     } catch (err) {
       $("authError").textContent = err.message;
       return;
     } finally {
       $("authSubmit").disabled = false;
     }
+    // 처음 연결 확인이 실패했으면 아직 서버 모드인지 모르므로 여기서도 켠다.
+    if (memoryOnly) startMemoryOnlyMode();
+    const switched = authState.account && account && authState.account !== account;
     renderAuth({ kind: "ok", account });
     closeAuth();
+    // 이전 계정의 목록과 기다리던 작업이 새 계정으로 이어지지 않게 처음부터 다시 연다.
+    if (switched) {
+      setStatus("다른 계정으로 연결했습니다. 페이지를 새로 고치면 이전 계정의 작업은 취소됩니다.");
+      return location.reload();
+    }
     setStatus(`${account || "YouTube Music"} 계정으로 연결됨`);
     authRestored();
     onConnected();

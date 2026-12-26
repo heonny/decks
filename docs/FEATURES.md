@@ -103,8 +103,9 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - Server: `src/server/auth.py` → `save_auth`, `src/server/auth.py` → `headers_from_curl`, `src/server/auth.py` → `login`, `src/server/auth.py` → `logout`
   - Data: `~/.config/decks/browser.json`, written in `src/server/auth.py` → `write_private`, read in `src/server/auth.py` → `load_saved_auth`. Server mode keeps it in memory only and drops it in `src/server/hosted.py` → `forget_if_idle`
   - Expiry: `src/web/api.js` → `api` raises `authexpired`, caught in `src/web/auth-dialog.js` → `initAuthDialog`
+  - Guard: `src/web/main.js` → `requireAuth` stops +, 갱신 and 재생목록 상자 before they start when not connected; the empty list shows a 연결 button (`src/web/index.html` → `connect`)
 - **Tests**: none
-- **Pitfalls**: 작업 도중 연결 창이 갑자기 뜸 → YouTube가 HTTP 401을 돌려주면 서버가 401로 바꿔 보내고 화면이 인증 만료로 처리함, source: `src/server/app.py` → `handle_api` · 서버를 켤 때 "저장된 인증으로 로그인하지 못했습니다"가 나옴 → 쿠키 파일 소유자가 다르거나 쿠키가 만료됨, source: `src/server/auth.py` → `check_private` · 이름을 바꾸기 전 yt-helper 폴더의 로그인이 안 이어짐 → 새 폴더가 이미 있으면 옮기지 않고 안내만 함, source: `src/server/auth.py` → `migrate_old_config_dir`
+- **Pitfalls**: 로그인하지 않았는데 버튼이 동작하고 작업이 "인증 대기 중…"에 멈춤 → 재생목록을 열지 않아도 누를 수 있는 버튼은 `requireAuth`를 거쳐야 함, source: `src/web/main.js` → `requireAuth` · 인증 해제가 안 됨 → 큐에 작업이 남아 있으면 막음, source: `src/web/main.js` → `logoutBlocker` · 작업 도중 연결 창이 갑자기 뜸 → YouTube가 HTTP 401을 돌려주면 서버가 401로 바꿔 보내고 화면이 인증 만료로 처리함, source: `src/server/app.py` → `handle_api` · 서버를 켤 때 "저장된 인증으로 로그인하지 못했습니다"가 나옴 → 쿠키 파일 소유자가 다르거나 쿠키가 만료됨, source: `src/server/auth.py` → `check_private` · 이름을 바꾸기 전 yt-helper 폴더의 로그인이 안 이어짐 → 새 폴더가 이미 있으면 옮기지 않고 안내만 함, source: `src/server/auth.py` → `migrate_old_config_dir`
 - **Shares**: `src/web/dom.js` → `ask`
 - **Related**: `server-start`, `task-queue`
 
@@ -167,7 +168,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 
 - **Where**: 머리글 오른쪽 끝 ? 버튼 → 사용법 창
 - **Aliases**: 도움말, 사용법, 라이선스, 버전, 변경 기록
-- **UI strings**: "사용법, 라이선스", "v1.1.1", "변경 기록", "곡 고르기", "반대쪽으로 보내기", "보기 탭", "지우기", "라이선스와 오픈소스"
+- **UI strings**: "사용법, 라이선스", "v1.1.2", "변경 기록", "곡 고르기", "반대쪽으로 보내기", "보기 탭", "지우기", "라이선스와 오픈소스"
 - **Controls**: ? → `helpOpen.onclick`
 - **Code path**:
   - UI: `src/web/index.html` → `help`

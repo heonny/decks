@@ -7,7 +7,15 @@ import { openReplace } from "./replace-dialog.js";
 
 // panes.js와 queue.js가 서로 import하지 않도록 재생목록을 바꾸는 버튼과 드롭은 여기서 잇는다.
 for (const p of panes) {
-  p.q(".new").onclick = () => createPlaylist(p);
+  p.q(".new").onclick = () => { if (requireAuth("재생목록을 만들려면 먼저 연결하세요.")) createPlaylist(p); };
+  p.q(".connect button").onclick = () => requireAuth();
+  // 연결 전에는 펼쳐도 고를 재생목록이 없으므로 빈 목록 대신 연결 창을 연다.
+  const guardSelect = (e) => {
+    if (e.type === "keydown" && !["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+    if (!requireAuth("재생목록을 고르려면 먼저 연결하세요.")) e.preventDefault();
+  };
+  p.q(".pl").addEventListener("mousedown", guardSelect);
+  p.q(".pl").addEventListener("keydown", guardSelect);
   p.q(".send").onclick = () => transfer(p, p.other);
   p.q(".sendmove").onclick = () => transfer(p, p.other, { move: true });
   p.q(".rm").onclick = () => removeSelected(p);
@@ -19,7 +27,21 @@ for (const p of panes) {
   list.ondrop = (e) => { e.preventDefault(); list.classList.remove("drop"); transfer(dragFrom, p, { single: dragOnly, move: e.altKey && dragFrom.owned }); };
 }
 
+// 연결되지 않은 채 받은 작업은 큐에서 로그인만 기다리므로, 받기 전에 연결부터 안내한다.
+function requireAuth(message) {
+  if (authState.kind === "ok") return true;
+  if (authState.kind === "checking") setStatus("연결을 확인하는 중입니다. 잠시 뒤 다시 누르세요.");
+  // 확인에 실패했을 뿐 서버에는 로그인이 남아 있을 수 있어, 새로 붙여넣게 하기 전에 다시 확인한다.
+  else if (authState.kind === "unknown") connect();
+  else openAuth(message);
+  return false;
+}
+
 initAuthDialog({
+  // 큐에 남은 작업은 다음에 연결한 계정으로 실행되므로, 비우기 전에는 해제하지 않는다.
+  logoutBlocker: () => queue.length
+    ? `아직 끝나지 않은 작업이 ${queue.length}건 있습니다. 끝난 뒤 해제하거나, 페이지를 새로 고쳐 작업을 취소한 뒤 해제하세요.`
+    : "",
   onLogout: async () => {
     forgetPlaylists();
     await Promise.all(panes.map((p) => load(p, "")));
@@ -52,6 +74,7 @@ $("theme").onclick = () => setTheme((themeIndex() + 1) % THEMES.length);
 setTheme(themeIndex());
 
 async function refreshAll() {
+  if (!requireAuth("재생목록을 받으려면 먼저 연결하세요.")) return;
   setStatus("갱신 중…");
   try {
     // 같은 재생목록을 다시 불러오는 load는 스크롤과 선택을 유지한다.
@@ -75,6 +98,8 @@ async function restoreView() {
   let saved = [];
   try { saved = JSON.parse(sessionStorage.getItem("view")) || []; } catch {}
   await Promise.all(panes.map(async (p, k) => {
+    // 만료됐다가 다시 연결한 경우다. 저장해 둔 예전 화면 대신 지금 고른 재생목록을 다시 받는다.
+    if (p.id) return load(p, p.id);
     const view = saved[k];
     if (!view || !playlists.some((pl) => pl.id === view.id)) return;
     p.q(".search").value = view.search || "";
@@ -108,19 +133,24 @@ let savedCol = false;
 try { savedCol = localStorage.getItem("layout") === "col"; } catch {}
 setLayout(savedCol);
 
-api("/api/auth")
-  .then((auth) => {
-    if (auth.memoryOnly) startMemoryOnlyMode();
-    renderAuth(auth.ok ? { kind: "ok", account: auth.account } : { kind: "none" });
-    if (!auth.ok) {
+function connect() {
+  setStatus("");
+  renderAuth({ kind: "checking" });
+  return api("/api/auth")
+    .then((auth) => {
+      if (auth.memoryOnly) startMemoryOnlyMode();
+      renderAuth(auth.ok ? { kind: "ok", account: auth.account } : { kind: "none" });
+      if (!auth.ok) {
+        fillSelects();
+        return openAuth();
+      }
+      return refreshPlaylists().then(restoreView);
+    })
+    .catch((e) => {
+      // 재생목록을 못 받아도 상자가 처음 글자인 "불러오는 중…"에 멈춰 있지 않게 한다.
       fillSelects();
-      return openAuth();
-    }
-    return refreshPlaylists().then(restoreView);
-  })
-  .catch((e) => {
-    // 재생목록을 못 받아도 상자가 처음 글자인 "불러오는 중…"에 멈춰 있지 않게 한다.
-    fillSelects();
-    if (authState.kind === "checking") renderAuth({ kind: "unknown" });
-    setStatus("오류: " + e.message);
-  });
+      if (authState.kind === "checking") renderAuth({ kind: "unknown" });
+      setStatus("오류: " + e.message);
+    });
+}
+connect();

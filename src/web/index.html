@@ -112,7 +112,7 @@
       <li>본문 글꼴은 <a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener">Pretendard</a>, 로고 글꼴은 <a href="https://github.com/Outfitio/Outfit-Fonts" target="_blank" rel="noopener">Outfit</a>이고, 둘 다 SIL Open Font License 1.1입니다. 라이선스 전문은 <code>src/web/fonts/</code>에 함께 있습니다.</li>
       <li>Decks는 YouTube나 Google이 만들거나 승인한 도구가 아닙니다.</li>
     </ul>
-    <div class="actions"><small class="version">v1.1.1</small><button class="primary">닫기</button></div>
+    <div class="actions"><small class="version">v1.1.2</small><button class="primary">닫기</button></div>
   </form>
 </dialog>
 
@@ -154,7 +154,7 @@
     <button class="fix primary" title="이용할 수 없는 곡을 다시 검색해 같은 자리에 넣고 원래 곡은 지웁니다. 이용할 수 없는 곡을 골라 두면 그 곡만 찾습니다">다시 찾기</button>
   </div>
   <div class="cols">
-    <input class="pickall" type="checkbox" title="보이는 곡 전체 선택" aria-label="보이는 곡 전체 선택">
+    <input class="pickall" type="checkbox" disabled title="보이는 곡 전체 선택" aria-label="보이는 곡 전체 선택">
     <span></span>
     <button class="sort" data-key="title" data-label="제목">제목</button>
     <button class="sort" data-key="artists" data-label="아티스트">아티스트</button>
@@ -167,7 +167,10 @@
     </div>
   </div>
   <progress class="loadbar" hidden></progress>
-  <div class="list"><div class="empty">재생목록을 고르세요</div></div>
+  <div class="list"><div class="empty">
+    <span class="pick">재생목록을 고르세요</span>
+    <div class="connect"><p>YouTube Music에 연결하면 내 재생목록이 여기에 나옵니다</p><button class="primary">연결</button></div>
+  </div></div>
 </template>
 
 <script type="module" src="main.js"></script>
