@@ -189,7 +189,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - UI: `src/web/panes.js` → `render`, `src/web/panes.js` → `paint`
   - Order: `src/web/panes.js` → `collator`
 - **Tests**: none
-- **Pitfalls**: 제목, 아티스트 정렬 버튼이 사라짐 → 곡을 고르면 목록 머리가 선택 막대로 바뀜, source: `src/web/style.css` → `selecting` · 끌어다 놓는 동안 목록이 바뀌지 않음 → 드래그가 끊기지 않게 그리기를 dragend까지 미룸, source: `src/web/panes.js` → `render`
+- **Pitfalls**: 제목, 아티스트 정렬 버튼이 사라짐 → 곡을 고르면 목록 머리가 선택 막대로 바뀜, source: `src/web/style.css` → `selecting` · 끌어다 놓는 동안 목록이 바뀌지 않음 → 드래그가 끊기지 않게 그리기를 dragend까지 미룸, source: `src/web/panes.js` → `render` · 곡이 많으면 느리고 썸네일 요청이 한꺼번에 나감 → 이미지의 src를 loading보다 먼저 넣으면 목록을 갱신할 때 화면 밖 썸네일까지 요청함, source: `src/web/dom.js` → `thumbnail` · 100곡씩 받을 때마다 느려짐 → 행을 곡마다 저장해 두고 다시 씀, source: `src/web/panes.js` → `rowFor`
 - **Related**: `selection`, `view-tabs`
 
 ### `selection`: 곡을 고르고 선택 막대에 고른 수를 보여 줍니다

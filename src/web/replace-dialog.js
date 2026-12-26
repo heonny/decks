@@ -1,4 +1,4 @@
-import { $, el } from "./dom.js";
+import { $, el, thumbnail } from "./dom.js";
 import { api } from "./api.js";
 import { normalize } from "./panes.js";
 import { replaceTracks } from "./queue.js";
@@ -33,7 +33,7 @@ function candidate(item, name, videoId, thumb, title, sub) {
   const text = el("span", { textContent: title + " " });
   text.append(el("small", { textContent: sub }));
   const label = el("label", { className: "cand" });
-  label.append(radio, thumb ? el("img", { src: thumb, loading: "lazy", alt: "" }) : el("span"), text,
+  label.append(radio, thumb ? thumbnail(thumb) : el("span"), text,
     videoId ? Object.assign(link(ytMusic("watch", { v: videoId }), "듣기", "YouTube Music에서 이 곡을 엽니다"), { ariaLabel: `${title} YouTube Music에서 듣기` }) : el("span"));
   return label;
 }

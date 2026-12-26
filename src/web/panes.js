@@ -1,4 +1,4 @@
-import { $, el, setStatus } from "./dom.js";
+import { $, el, setStatus, thumbnail } from "./dom.js";
 import { api } from "./api.js";
 
 export let playlists = [];
@@ -18,9 +18,14 @@ const collator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" })
 
 // 공백과 특수문자를 지우고 글자와 숫자만 남겨, 표기만 다르거나 다른 앨범에 실린 같은 곡을 같은 곡으로 본다.
 export const normalize = (s) => (s || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "");
+// render마다 모든 곡의 키가 필요하므로 곡마다 한 번만 계산한다.
+const songKeys = new WeakMap();
 function songKey(t) {
-  const title = normalize(t.title);
-  return title && `${title}|${normalize(t.artists)}`;
+  if (!songKeys.has(t)) {
+    const title = normalize(t.title);
+    songKeys.set(t, title && `${title}|${normalize(t.artists)}`);
+  }
+  return songKeys.get(t);
 }
 
 function makePane(root) {
@@ -51,6 +56,12 @@ function makePane(root) {
   q(".clear").onclick = () => { p.selected.clear(); p.view === "selected" ? render(p) : paint(p); };
   // 원본은 빼고 중복 항목만 골라, 선택 막대의 "삭제"를 누르면 곡마다 하나씩만 남게 한다.
   q(".dups").onclick = () => { p.selected = new Set(p.visible.filter((t) => p.repeats.has(t.i)).map((t) => t.i)); p.last = null; paint(p); };
+
+  // 수천 행에 처리기를 하나씩 달지 않도록 목록에서 한 번에 받는다.
+  const rowAt = (e) => p.rows.indexOf(e.target.closest?.(".row"));
+  list.onclick = (e) => { const pos = rowAt(e); if (pos >= 0) toggle(p, pos, e.shiftKey); };
+  list.ondragstart = (e) => { const pos = rowAt(e); if (pos >= 0) startDrag(p, p.visible[pos], e); };
+  list.ondragend = endDrag;
 
   list.ondragover = (e) => {
     if (!dragFrom || dragFrom === p) return;
@@ -172,6 +183,39 @@ function setSorts(p, sorts) {
   p.q(".order").replaceChildren(...sorts.map((s) => new Option(s.title, s.title, false, s.selected)));
 }
 
+// 곡이 그대로면 행을 다시 쓴다. 100곡씩 받을 때마다 앞의 행까지 새로 만들면 곡 수의 제곱으로 느려진다.
+const rowCache = new WeakMap();
+function rowFor(t, { dup, repeat, groupStart, artist }) {
+  const look = JSON.stringify([dup, repeat, groupStart, artist]);
+  const cached = rowCache.get(t);
+  if (cached?.look === look) return cached.row;
+  // 제목만 두 줄에서 자르고 태그는 따로 두어, 제목이 길어도 태그가 잘리지 않게 한다.
+  const name = el("div", { className: "name" });
+  name.append(el("span", { className: "title", textContent: t.title, title: t.title }));
+  if (repeat) name.append(el("span", { className: "tag", textContent: "중복" }));
+  if (dup) name.append(el("span", { className: "tag", textContent: "반대쪽에 있음" }));
+  if (!t.available) name.append(el("span", { className: "tag gone", textContent: "이용 불가" }));
+  const row = el("div", { className: "row" + (dup ? " dup" : "") + (t.available ? "" : " gone") + (groupStart ? " gstart" : ""), draggable: true });
+  row.append(
+    el("input", { type: "checkbox", tabIndex: -1 }),
+    thumbnail(t.thumb),
+    name,
+    el("div", { className: "artist", textContent: artist }));
+  rowCache.set(t, { look, row });
+  return row;
+}
+
+// 이미 제자리에 있는 행은 건드리지 않아, 바뀐 행만 브라우저가 다시 배치하게 한다.
+function placeRows(list, rows) {
+  const keep = new Set(rows);
+  for (const child of [...list.children]) if (!keep.has(child)) child.remove();
+  let current = list.firstChild;
+  for (const row of rows) {
+    if (row === current) current = current.nextSibling;
+    else list.insertBefore(row, current);
+  }
+}
+
 export function render(p) {
   // 드래그 중에 노드를 바꾸면 드래그가 끊기므로 dragend 때 그린다.
   if (dragFrom) { p.stale = true; return; }
@@ -214,30 +258,16 @@ export function render(p) {
     button.textContent = button.dataset.label + (on ? (dir === 1 ? " ▲" : " ▼") : "");
   });
 
-  p.rows = p.visible.map((t, pos) => {
-    const dup = otherIds.has(t.videoId);
-    // 제목만 두 줄에서 자르고 태그는 따로 두어, 제목이 길어도 태그가 잘리지 않게 한다.
-    const name = el("div", { className: "name" });
-    name.append(el("span", { className: "title", textContent: t.title, title: t.title }));
-    if (p.repeats.has(t.i)) name.append(el("span", { className: "tag", textContent: "중복" }));
-    if (dup) name.append(el("span", { className: "tag", textContent: "반대쪽에 있음" }));
-    if (!t.available) name.append(el("span", { className: "tag gone", textContent: "이용 불가" }));
-    const groupStart = dupsOnly && pos > 0 && dupGroup.get(p.visible[pos - 1].i) !== dupGroup.get(t.i);
-    const row = el("div", { className: "row" + (dup ? " dup" : "") + (t.available ? "" : " gone") + (groupStart ? " gstart" : ""), draggable: true });
-    row.append(
-      el("input", { type: "checkbox", tabIndex: -1 }),
-      el("img", { src: t.thumb, loading: "lazy", alt: "" }),
-      name,
-      // 중복 탭에서는 어느 쪽을 남길지, 이용 불가 탭에서는 어떤 판인지 알 수 있게 앨범도 보여 준다.
-      el("div", { className: "artist", textContent: (dupsOnly || goneOnly) && t.album ? `${t.artists} · ${t.album}` : t.artists }));
-    row.onclick = (e) => toggle(p, pos, e.shiftKey);
-    row.ondragstart = (e) => startDrag(p, t, e);
-    row.ondragend = endDrag;
-    return row;
-  });
+  p.rows = p.visible.map((t, pos) => rowFor(t, {
+    dup: otherIds.has(t.videoId),
+    repeat: p.repeats.has(t.i),
+    groupStart: dupsOnly && pos > 0 && dupGroup.get(p.visible[pos - 1].i) !== dupGroup.get(t.i),
+    // 중복 탭에서는 어느 쪽을 남길지, 이용 불가 탭에서는 어떤 판인지 알 수 있게 앨범도 보여 준다.
+    artist: (dupsOnly || goneOnly) && t.album ? `${t.artists} · ${t.album}` : t.artists,
+  }));
 
   const list = p.q(".list");
-  if (p.rows.length) list.replaceChildren(...p.rows);
+  if (p.rows.length) placeRows(list, p.rows);
   else list.replaceChildren(el("div", { className: "empty", textContent: !p.id ? "재생목록을 고르세요" : p.shown.length ? "검색 결과 없음" : "빈 재생목록 (반대쪽에서 곡을 드래그하세요)" }));
   paint(p);
 }
