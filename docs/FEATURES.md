@@ -167,12 +167,12 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 
 - **Where**: 머리글 오른쪽 끝 ? 버튼 → 사용법 창
 - **Aliases**: 도움말, 사용법, 라이선스, 버전, 변경 기록
-- **UI strings**: "사용법, 라이선스", "지금 쓰는 버전은 Decks 1.1.0입니다.", "변경 기록", "곡 고르기", "반대쪽으로 보내기", "보기 탭", "지우기", "라이선스와 오픈소스"
+- **UI strings**: "사용법, 라이선스", "v1.1.1", "변경 기록", "곡 고르기", "반대쪽으로 보내기", "보기 탭", "지우기", "라이선스와 오픈소스"
 - **Controls**: ? → `helpOpen.onclick`
 - **Code path**:
   - UI: `src/web/index.html` → `help`
   - Handler: `src/web/main.js` → `helpOpen`
-  - Version: 사용법 창의 버전 줄과 `CHANGELOG.md` 맨 위 항목을 함께 고칩니다
+  - Version: 사용법 창 왼쪽 아래의 버전과 `CHANGELOG.md` 맨 위 항목을 함께 고칩니다
 - **Tests**: none
 - **Pitfalls**: none
 - **Related**: none
@@ -189,7 +189,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - API: GET `/api/playlists`, GET `/api/tracks?id=`, POST `/api/tracks/more`
   - Server: `src/server/playlists.py` → `list_playlists`, `src/server/playlists.py` → `list_tracks`, `src/server/playlists.py` → `more_tracks`, `src/server/playlists.py` → `simplify`
 - **Tests**: none
-- **Pitfalls**: 재생목록 상자가 늦게 채워짐 → PL 재생목록마다 상세를 따로 받아 소유 여부를 확인함, source: `src/server/playlists.py` → `list_playlists` · ytmusicapi를 올린 뒤 곡 목록이 안 나옴 → 공개 API가 아닌 내부 함수로 쪽 단위 토큰을 받음, source: `src/server/playlists.py` → `get_continuation_token` · 방금 만든 재생목록을 열면 잠시 오류가 남 → 만든 직후 YouTube가 contents 없는 응답을 줘 최대 4번 다시 시도함, source: `src/server/playlists.py` → `fetch_playlist`
+- **Pitfalls**: 로그인하지 않거나 연결에 실패했는데 "불러오는 중…"에 멈춤 → 처음 글자는 `fillSelects`가 돌아야 바뀜, source: `src/web/main.js` → `fillSelects` · 재생목록 상자가 늦게 채워짐 → PL 재생목록마다 상세를 따로 받아 소유 여부를 확인함, source: `src/server/playlists.py` → `list_playlists` · ytmusicapi를 올린 뒤 곡 목록이 안 나옴 → 공개 API가 아닌 내부 함수로 쪽 단위 토큰을 받음, source: `src/server/playlists.py` → `get_continuation_token` · 방금 만든 재생목록을 열면 잠시 오류가 남 → 만든 직후 YouTube가 contents 없는 응답을 줘 최대 4번 다시 시도함, source: `src/server/playlists.py` → `fetch_playlist`
 - **Shares**: `src/server/playlists.py` → `fetch_playlist`는 추가, 교체, 셔플도 씁니다
 - **Related**: `track-list`, `refresh-restore`
 

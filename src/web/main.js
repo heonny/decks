@@ -1,7 +1,7 @@
 import { $, setStatus } from "./dom.js";
 import { api } from "./api.js";
 import { authState, initAuthDialog, openAuth, renderAuth, startMemoryOnlyMode } from "./auth-dialog.js";
-import { activePane, dragFrom, dragOnly, forgetPlaylists, load, panes, playlists, refreshPlaylists } from "./panes.js";
+import { activePane, dragFrom, dragOnly, fillSelects, forgetPlaylists, load, panes, playlists, refreshPlaylists } from "./panes.js";
 import { createPlaylist, deletePlaylist, queue, removeSelected, shufflePlaylist, sortPlaylist, transfer } from "./queue.js";
 import { openReplace } from "./replace-dialog.js";
 
@@ -112,10 +112,15 @@ api("/api/auth")
   .then((auth) => {
     if (auth.memoryOnly) startMemoryOnlyMode();
     renderAuth(auth.ok ? { kind: "ok", account: auth.account } : { kind: "none" });
-    if (!auth.ok) return openAuth();
+    if (!auth.ok) {
+      fillSelects();
+      return openAuth();
+    }
     return refreshPlaylists().then(restoreView);
   })
   .catch((e) => {
+    // 재생목록을 못 받아도 상자가 처음 글자인 "불러오는 중…"에 멈춰 있지 않게 한다.
+    fillSelects();
     if (authState.kind === "checking") renderAuth({ kind: "unknown" });
     setStatus("오류: " + e.message);
   });
