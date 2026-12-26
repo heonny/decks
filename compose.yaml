@@ -1,10 +1,12 @@
 services:
   decks:
-    image: decks:local
-    container_name: decks
+    build: .
     restart: unless-stopped
     env_file:
-      - ${DC_ENV_FILE:-.env}
+      - .env
+    # 같은 컴퓨터에서 도는 cloudflared만 닿게 한다. 외부에 직접 열지 않는다.
+    ports:
+      - 127.0.0.1:8765:8765
     healthcheck:
       test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:8765/healthz']
       interval: 30s
@@ -28,9 +30,3 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    networks:
-      - heonny-net
-
-networks:
-  heonny-net:
-    external: true
