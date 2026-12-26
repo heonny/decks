@@ -20,6 +20,8 @@ CURL_ARG = re.compile(r"""(-H|--header|-b|--cookie)\s+(?:\$'((?:[^'\\]|\\.)*)'|'
 
 yt = None
 account = ""
+# 서버 모드에서는 쿠키를 파일로 남기지 않는다.
+memory_only = False
 
 
 def login(headers):
@@ -77,8 +79,13 @@ def write_private(path, text):
         raise
 
 
+def keep_in_memory_only():
+    global memory_only
+    memory_only = True
+
+
 def auth_status():
-    return {"ok": yt is not None, "account": account}
+    return {"ok": yt is not None, "account": account, "memoryOnly": memory_only}
 
 
 def save_auth(body):
@@ -87,7 +94,8 @@ def save_auth(body):
     headers = json.loads(ytmusicapi.setup(headers_raw=raw))
     client, name = login(headers)
     try:
-        write_private(AUTH_PATH, json.dumps(headers))
+        if not memory_only:
+            write_private(AUTH_PATH, json.dumps(headers))
     except OSError as e:
         raise RuntimeError(f"인증 파일을 저장하지 못했습니다. 디스크 공간과 폴더 소유자, 권한을 확인하세요. {e}") from e
     # 저장까지 성공한 뒤에만 바꿔서, 다음 실행 때 읽을 파일과 지금 쓰는 계정이 어긋나지 않게 한다.
@@ -98,7 +106,8 @@ def save_auth(body):
 def logout(body):
     """저장된 쿠키 파일을 지우고 연결을 끊는다. Google 쪽 세션은 YouTube에서 로그아웃해야 끝난다."""
     use(None, "")
-    AUTH_PATH.unlink(missing_ok=True)
+    if not memory_only:
+        AUTH_PATH.unlink(missing_ok=True)
     return auth_status()
 
 

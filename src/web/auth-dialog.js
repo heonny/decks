@@ -46,6 +46,15 @@ function closeAuth() {
   $("auth").close();
 }
 
+const KEEP_ALIVE_MS = 60_000;
+
+// 서버 모드에서는 신호가 끊기면 서버가 쿠키를 지운다. 화면이 열려 있는 동안만 신호를 보낸다.
+export function startMemoryOnlyMode() {
+  $("authNoteLocal").hidden = true;
+  $("authNoteHosted").hidden = false;
+  setInterval(() => api("/api/auth").catch(() => {}), KEEP_ALIVE_MS);
+}
+
 // 로그아웃 뒤와 다시 연결된 뒤에 화면을 어떻게 바꿀지는 main.js가 정한다.
 export function initAuthDialog({ onLogout, onConnected }) {
   addEventListener("authexpired", (e) => {
@@ -56,7 +65,7 @@ export function initAuthDialog({ onLogout, onConnected }) {
   $("authOpen").onclick = () => openAuth();
   $("authCancel").onclick = closeAuth;
   $("authLogout").onclick = async () => {
-    if (!(await ask({ title: "인증 해제", text: "저장된 로그인 쿠키 파일을 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", ok: "해제" }))) return;
+    if (!(await ask({ title: "인증 해제", text: "보관 중인 로그인 쿠키를 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", ok: "해제" }))) return;
     try {
       await api("/api/logout", {});
     } catch (e) {

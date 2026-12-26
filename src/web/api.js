@@ -11,7 +11,9 @@ if (location.hash) history.replaceState(null, "", location.pathname);
 export async function api(path, body) {
   const headers = { "X-Token": token };
   if (body) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers });
+  // 서버 모드에서 Cloudflare 로그인이 풀리면 다른 주소의 로그인 화면으로 넘어가려 한다. 따라가지 않고 안내한다.
+  const res = await fetch(path, { headers, redirect: "manual", ...(body && { method: "POST", body: JSON.stringify(body) }) });
+  if (res.type === "opaqueredirect") throw new Error("접속 로그인이 만료됐습니다. 페이지를 새로고침하세요.");
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
   if (res.ok) return data;
   const error = new Error(data.error);

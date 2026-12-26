@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import auth
+import hosted
 import playlists
 
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
@@ -28,7 +29,7 @@ WEB_FILES = {
        for name in ("main.js", "dom.js", "api.js", "auth-dialog.js", "panes.js", "queue.js", "replace-dialog.js")},
 }
 PORT = 8765
-ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+ALLOWED_HOSTS = {hosted.PUBLIC_HOST} if hosted.ENABLED else {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 # 실행할 때마다 새로 만든다. 브라우저에는 URL 조각(#)으로만 넘겨, 같은 컴퓨터의 다른 계정이나 프로그램이 API를 부르지 못하게 한다.
 TOKEN = secrets.token_urlsafe(32)
 OPEN_PATH = auth.AUTH_PATH.with_name("open.html")
@@ -48,19 +49,32 @@ class Handler(BaseHTTPRequestHandler):
         # Host 검사는 DNS rebinding을, JSON Content-Type 강제는 다른 사이트의 POST(CSRF)를 막는다.
         if self.headers.get("Host") not in ALLOWED_HOSTS:
             return self.send_json(403, {"error": "forbidden host"})
-        if not hmac.compare_digest(self.headers.get("X-Token", "").encode(), TOKEN.encode()):
+        if not hosted.ENABLED and not hmac.compare_digest(self.headers.get("X-Token", "").encode(), TOKEN.encode()):
             return self.send_json(403, {"error": "접속 토큰이 맞지 않습니다. 서버를 시작할 때 터미널에 나온 주소로 다시 여세요.", "token": True})
         if needs_auth and auth.yt is None:
             return self.send_json(401, {"error": "YouTube Music 인증이 필요합니다.", "auth": True})
         try:
-            self.send_json(200, action())
+            with hosted.request():
+                result = action()
+            self.send_json(200, result)
         except Exception as e:
             # 인증이 풀려 YouTube가 HTTP 401을 돌려주면 화면이 인증 창을 다시 띄운다.
             status = 401 if "HTTP 401" in str(e) else 500
             self.send_json(status, {"error": str(e), "auth": status == 401})
 
+    def refuse_stranger(self):
+        """서버 모드에서 소유자가 아니면 403을 보내고 True를 돌려준다."""
+        if not hosted.ENABLED or hosted.is_owner(self.headers.get("Cf-Access-Jwt-Assertion", "")):
+            return False
+        self.send_json(403, {"error": "접속 권한을 확인하지 못했습니다. 페이지를 새로고침하세요."})
+        return True
+
     def do_GET(self):
         url = urlparse(self.path)
+        if hosted.ENABLED and url.path == "/healthz":
+            return self.send_json(200, {})
+        if self.refuse_stranger():
+            return
         if url.path in WEB_FILES:
             name, content_type = WEB_FILES[url.path]
             page = (WEB_DIR / name).read_bytes()
@@ -92,6 +106,8 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
+        if self.refuse_stranger():
+            return
         actions = {"/api/auth": auth.save_auth, "/api/logout": auth.logout, "/api/tracks/more": playlists.more_tracks, "/api/create": playlists.create, "/api/add": playlists.add, "/api/remove": playlists.remove, "/api/delete": playlists.delete, "/api/shuffle": playlists.shuffle, "/api/sort": playlists.set_sort, "/api/replace": playlists.replace}
         action = actions.get(self.path)
         if not action:
@@ -116,7 +132,19 @@ def open_browser(url):
     webbrowser.open(OPEN_PATH.as_uri())
 
 
+def serve_hosted():
+    hosted.prepare()
+    print(f"서버 모드로 실행 중입니다. https://{hosted.PUBLIC_HOST}", flush=True)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
 def main():
+    if hosted.ENABLED:
+        return serve_hosted()
     auth.load_saved_auth()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}/#token={TOKEN}"

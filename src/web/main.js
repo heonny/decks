@@ -1,6 +1,6 @@
 import { $, setStatus } from "./dom.js";
 import { api } from "./api.js";
-import { authState, initAuthDialog, openAuth, renderAuth } from "./auth-dialog.js";
+import { authState, initAuthDialog, openAuth, renderAuth, startMemoryOnlyMode } from "./auth-dialog.js";
 import { activePane, dragFrom, dragOnly, forgetPlaylists, load, panes, playlists, refreshPlaylists } from "./panes.js";
 import { createPlaylist, deletePlaylist, queue, removeSelected, shufflePlaylist, sortPlaylist, transfer } from "./queue.js";
 import { openReplace } from "./replace-dialog.js";
@@ -93,6 +93,7 @@ setLayout(savedCol);
 
 api("/api/auth")
   .then((auth) => {
+    if (auth.memoryOnly) startMemoryOnlyMode();
     renderAuth(auth.ok ? { kind: "ok", account: auth.account } : { kind: "none" });
     if (!auth.ok) return openAuth();
     return refreshPlaylists().then(restoreView);

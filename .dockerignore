@@ -1,0 +1,7 @@
+.git
+docs
+tests
+**/__pycache__
+browser.json
+oauth.json
+.env*

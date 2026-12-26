@@ -84,7 +84,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - Launch: `start.sh` installs ytmusicapi when missing, then runs `src/server/app.py` → `main`
   - Token: `src/server/app.py` → `TOKEN`, written to `~/.config/decks/open.html` by `src/server/app.py` → `open_browser`
   - Browser: `src/web/api.js` → `tokenFromUrl`, kept in localStorage `token`
-  - Guard: `src/server/app.py` → `handle_api` checks Host and `X-Token`
+  - Guard: `src/server/app.py` → `handle_api` checks Host and `X-Token`. In server mode `src/server/app.py` → `refuse_stranger` checks the Access token instead, through `src/server/hosted.py` → `is_owner`
 - **Tests**: none
 - **Pitfalls**: 서버를 다시 켠 뒤 열어 둔 탭이 "접속 토큰이 맞지 않습니다"를 띄움 → 실행할 때마다 토큰을 새로 만들어 예전 탭의 저장된 토큰이 맞지 않음, source: `src/server/app.py` → `TOKEN` · 서버를 끈 뒤 토큰이 든 open.html이 남음 → 지금은 강제 종료나 비정상 종료로 정리 코드가 못 돌 때만 남고, 예전에는 터미널 창을 닫아도 남았음, source: `293bade`
 - **Shares**: `src/server/app.py` → `handle_api`는 모든 `/api/*` 요청이 거칩니다
@@ -101,7 +101,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - Handler: `src/web/auth-dialog.js` → `initAuthDialog`
   - API: GET `/api/auth`, POST `/api/auth`, POST `/api/logout`
   - Server: `src/server/auth.py` → `save_auth`, `src/server/auth.py` → `headers_from_curl`, `src/server/auth.py` → `login`, `src/server/auth.py` → `logout`
-  - Data: `~/.config/decks/browser.json`, written in `src/server/auth.py` → `write_private`, read in `src/server/auth.py` → `load_saved_auth`
+  - Data: `~/.config/decks/browser.json`, written in `src/server/auth.py` → `write_private`, read in `src/server/auth.py` → `load_saved_auth`. Server mode keeps it in memory only and drops it in `src/server/hosted.py` → `forget_if_idle`
   - Expiry: `src/web/api.js` → `api` raises `authexpired`, caught in `src/web/auth-dialog.js` → `initAuthDialog`
 - **Tests**: none
 - **Pitfalls**: 작업 도중 연결 창이 갑자기 뜸 → YouTube가 HTTP 401을 돌려주면 서버가 401로 바꿔 보내고 화면이 인증 만료로 처리함, source: `src/server/app.py` → `handle_api` · 서버를 켤 때 "저장된 인증으로 로그인하지 못했습니다"가 나옴 → 쿠키 파일 소유자가 다르거나 쿠키가 만료됨, source: `src/server/auth.py` → `check_private` · 이름을 바꾸기 전 yt-helper 폴더의 로그인이 안 이어짐 → 새 폴더가 이미 있으면 옮기지 않고 안내만 함, source: `src/server/auth.py` → `migrate_old_config_dir`
