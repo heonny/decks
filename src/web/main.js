@@ -34,6 +34,23 @@ function setLayout(col) {
   $("layout").ariaLabel = $("layout").title;
   try { localStorage.setItem("layout", col ? "col" : "row"); } catch {}
 }
+
+// 시스템 모드는 data-theme를 비워 운영체제 설정을 따르게 한다. 저장한 값을 처음 입히는 일은 index.html이 한다.
+const THEMES = [["", "시스템"], ["dark", "다크"], ["light", "라이트"]];
+const root = document.documentElement;
+const themeIndex = () => Math.max(0, THEMES.findIndex(([value]) => value === (root.dataset.theme || "")));
+function setTheme(index) {
+  const [value, name] = THEMES[index];
+  if (value) root.dataset.theme = value;
+  else delete root.dataset.theme;
+  const next = THEMES[(index + 1) % THEMES.length][1];
+  $("theme").title = `화면 모드: ${name}. 누르면 ${next} 모드로 바꿉니다`;
+  $("theme").ariaLabel = $("theme").title;
+  try { value ? localStorage.setItem("theme", value) : localStorage.removeItem("theme"); } catch {}
+}
+$("theme").onclick = () => setTheme((themeIndex() + 1) % THEMES.length);
+setTheme(themeIndex());
+
 async function refreshAll() {
   setStatus("갱신 중…");
   try {

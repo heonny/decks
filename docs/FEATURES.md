@@ -21,7 +21,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 | 터미널, 시작 스크립트, 처음 열리는 주소 | `server-start` |
 | 머리글 왼쪽: 로고 옆 계정 버튼 | `connect-auth` |
 | 머리글 가운데: 진행 막대와 상태 글 | `task-queue` |
-| 머리글 오른쪽: 갱신, 보기 전환, GitHub, ? | `refresh-restore`, `layout-toggle`, `help-dialog` |
+| 머리글 오른쪽: 갱신, 보기 전환, 화면 모드, GitHub, ? | `refresh-restore`, `layout-toggle`, `theme-toggle`, `help-dialog` |
 | 칸 첫째 줄: 재생목록 상자 | `playlist-load` |
 | 칸 첫째 줄: 정렬 상자 | `playlist-sort` |
 | 칸 첫째 줄: +, 셔플, 휴지통 아이콘 | `playlist-create`, `shuffle`, `playlist-delete` |
@@ -70,7 +70,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 | 곡 순서 끌어서 바꾸기 | → none; nearest: `playlist-sort` |
 | 내보내기, 백업, CSV | → none |
 | 세 칸 이상, 재생목록 여러 개 동시에 | → none; nearest: `layout-toggle` |
-| 다크 모드 버튼 | → none; 시스템 설정을 따릅니다, `src/web/style.css` |
+| 다크 모드, 라이트 모드, 시스템 모드, 화면 모드, 체크박스나 스크롤바 색이 튐 | `theme-toggle` |
 
 ## Features
 
@@ -148,6 +148,20 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 - **Tests**: none
 - **Pitfalls**: none
 - **Related**: `copy-move`
+
+### `theme-toggle`: 화면을 시스템, 다크, 라이트 모드로 바꿉니다
+
+- **Where**: 머리글 화면 모드 아이콘
+- **Aliases**: 다크 모드, 라이트 모드, 시스템 모드, 스크롤바 색, 체크박스 색
+- **UI strings**: "화면 모드: ", "모드로 바꿉니다", "시스템", "다크", "라이트"
+- **Controls**: 화면 모드 아이콘 → `setTheme`
+- **Code path**:
+  - UI: `src/web/style.css` → `color-scheme`, `src/web/style.css` → `data-theme`
+  - Handler: `src/web/main.js` → `setTheme`
+  - Data: localStorage `theme`, written in `src/web/main.js` → `setTheme`, read in `src/web/index.html` → `theme`
+- **Tests**: none
+- **Pitfalls**: 다크 모드에서 체크박스와 스크롤바만 하얗게 보임 → 브라우저 기본 부품은 color-scheme을 따름, source: `src/web/style.css` → `color-scheme`
+- **Related**: `layout-toggle`
 
 ### `help-dialog`: 사용법과 라이선스를 보여 줍니다
 
