@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    # 같은 컴퓨터에서 도는 cloudflared만 닿게 한다. 외부에 직접 열지 않는다.
+    # 127.0.0.1을 빼면 다른 기기에서도 이 포트에 바로 접속할 수 있다.
     ports:
       - 127.0.0.1:8765:8765
     healthcheck:

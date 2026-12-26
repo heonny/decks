@@ -40,13 +40,14 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 
 | User says | Feature IDs |
 |---|---|
-| 서버, 실행, 켜기, 끄기, start.sh, 주소, 토큰, 접속 토큰, 403, open.html 남음 | `server-start` |
+| 서버, 실행, 켜기, 끄기, start.sh, 주소, 토큰, 접속 토큰, 403, open.html 남음, 서버 모드, Cloudflare Access | `server-start` |
 | 로그인, 인증, 쿠키, cURL, 붙여넣기, 계정, 아이디, 로그아웃, 인증 해제, 인증 만료, 다시 로그인, 연결 창이 갑자기 뜸, yt-helper | `connect-auth` |
 | 진행 막대, 큐, 작업 중, 작업이 멈춤, 작업이 사라짐, 실패, 상태 메시지 | `task-queue` |
 | 갱신, 새로 고침, 최신으로, 보던 재생목록이 안 돌아옴 | `refresh-restore` |
 | 위아래로, 좌우로, 세로 보기, 가로 보기, 레이아웃 | `layout-toggle` |
 | 도움말, 사용법, ?, 라이선스, 버전, 몇 버전, 변경 기록 | `help-dialog` |
-| 재생목록 고르기, 재생목록 상자, 안 불러와짐, 로딩, 느림, 100곡만 보임, 읽기 전용, 남의 재생목록, ytmusicapi 업데이트 | `playlist-load` |
+| 재생목록 고르기, 재생목록 상자, 안 불러와짐, 로딩, 100곡만 보임, 읽기 전용, 남의 재생목록, ytmusicapi 업데이트 | `playlist-load` |
+| 느림, 버벅임, 곡이 많음 `(ambiguous)` | `playlist-load`, `track-list` |
 | 정렬 상자, 최근 날짜, 재생목록 정렬, 정렬 상자가 안 보임 | `playlist-sort` |
 | 수동 정렬, 정렬이 바뀜, 정렬이 풀림 `(ambiguous)` | `playlist-sort`, `shuffle` |
 | 셔플, 섞기, 무작위, 랜덤 | `shuffle` |

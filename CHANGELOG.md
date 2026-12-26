@@ -6,7 +6,7 @@ Decks의 버전별 변경을 적습니다. 버전 번호는 [Semantic Versioning
 - **MINOR**: 새 기능
 - **PATCH**: 버그 수정과 문구 수정
 
-새 버전을 낼 때는 이 파일에 항목을 더하고, `src/web/index.html` 사용법 창의 버전을 같은 번호로 고친 뒤 `v1.2.3` 형식의 태그를 붙이고 GitHub Release를 만듭니다. README의 버전 배지는 GitHub Release를 읽습니다.
+새 버전을 낼 때는 이 파일에 항목을 더하고, `src/web/index.html` 사용법 창의 버전과 `docs/FEATURES.md`에 적힌 버전을 같은 번호로 고친 뒤 `v1.2.3` 형식의 태그를 붙이고 GitHub Release를 만듭니다. README의 버전 배지는 GitHub Release를 읽습니다.
 
 ## 1.1.2 · 2026-12-26
 
