@@ -1,7 +1,7 @@
 # Decks Feature Map
 
-Verified at `20a80f7` · `2026-12-18` · Structural view: none
-Premises: 서버는 `src/server/app.py` 하나가 127.0.0.1:8765에서 화면 파일과 `/api/*`를 함께 냅니다 · YouTube Music 요청은 모두 `src/server/playlists.py`와 `src/server/auth.py`가 ytmusicapi로 보냅니다 · 화면 문구는 한국어로 코드에 바로 적혀 있고 i18n이 없습니다 · 화면의 서버 호출은 모두 `src/web/api.js` → `api`를 거칩니다 · 재생목록을 바꾸는 작업은 모두 `src/web/queue.js` → `enqueue` 큐를 거칩니다 · 테스트는 서버 함수 세 개를 다루는 `tests/` 파일 두 개뿐입니다
+Verified at `f1fdfbf` · `2026-12-26` · Structural view: none
+Premises: 서버는 `src/server/app.py` 하나가 127.0.0.1:8765에서, 서버 모드에서는 0.0.0.0:8765에서 화면 파일과 `/api/*`를 함께 냅니다 · YouTube Music 요청은 모두 `src/server/playlists.py`와 `src/server/auth.py`가 ytmusicapi로 보냅니다 · 화면 문구는 한국어로 코드에 바로 적혀 있고 i18n이 없습니다 · 화면의 서버 호출은 모두 `src/web/api.js` → `api`를 거칩니다 · 재생목록을 바꾸는 작업은 모두 `src/web/queue.js` → `enqueue` 큐를 거칩니다 · 테스트는 `tests/`의 서버 테스트 세 파일뿐이고 화면 테스트는 없습니다
 Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `docs/BRAND.md`입니다. 이 문서는 그 둘을 대신하지 않습니다.
 
 ## How to use this map
@@ -85,7 +85,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - Token: `src/server/app.py` → `TOKEN`, written to `~/.config/decks/open.html` by `src/server/app.py` → `open_browser`
   - Browser: `src/web/api.js` → `tokenFromUrl`, kept in localStorage `token`
   - Guard: `src/server/app.py` → `handle_api` checks Host and `X-Token`. In server mode `src/server/app.py` → `refuse_stranger` checks the Access token instead, through `src/server/hosted.py` → `is_owner`
-- **Tests**: none
+- **Tests**: `tests/test_hosted.py`
 - **Pitfalls**: 서버를 다시 켠 뒤 열어 둔 탭이 "접속 토큰이 맞지 않습니다"를 띄움 → 실행할 때마다 토큰을 새로 만들어 예전 탭의 저장된 토큰이 맞지 않음, source: `src/server/app.py` → `TOKEN` · 서버를 끈 뒤 토큰이 든 open.html이 남음 → 지금은 강제 종료나 비정상 종료로 정리 코드가 못 돌 때만 남고, 예전에는 터미널 창을 닫아도 남았음, source: `293bade`
 - **Shares**: `src/server/app.py` → `handle_api`는 모든 `/api/*` 요청이 거칩니다
 - **Related**: `connect-auth`
@@ -94,7 +94,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 
 - **Where**: 머리글 계정 버튼 → YouTube Music 연결 창
 - **Aliases**: 로그인, 인증, 쿠키, 로그아웃, 인증 만료
-- **UI strings**: "YouTube Music 연결", "확인 중", "로그인", "다시 로그인", "확인 실패", "인증 확인 중", "연결됨. 눌러서 연결 정보 보기, 인증 해제", "저장된 인증이 만료됐습니다. 새로 붙여넣으세요.", "YouTube Music 인증이 필요합니다.", "로그인을 확인하지 못했습니다. music.youtube.com에 로그인한 상태에서 복사했는지 확인하세요.", "저장된 로그인 쿠키 파일을 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", "인증을 해제했습니다. 다시 쓰려면 새로 붙여넣으세요."
+- **UI strings**: "YouTube Music 연결", "확인 중", "로그인", "다시 로그인", "확인 실패", "인증 확인 중", "연결됨. 눌러서 연결 정보 보기, 인증 해제", "저장된 인증이 만료됐습니다. 새로 붙여넣으세요.", "YouTube Music 인증이 필요합니다.", "로그인을 확인하지 못했습니다. music.youtube.com에 로그인한 상태에서 복사했는지 확인하세요.", "보관 중인 로그인 쿠키를 지웁니다. 다시 쓰려면 cURL을 다시 붙여넣어야 합니다.", "YouTube Music에 연결하면 내 재생목록이 여기에 나옵니다", "먼저 연결하세요.", "아직 끝나지 않은 작업이", "다른 계정으로 연결했습니다.", "인증을 해제했습니다. 다시 쓰려면 새로 붙여넣으세요."
 - **Controls**: 계정 버튼 → `openAuth`, "연결" → `authForm.onsubmit`, "인증 해제" → `authLogout.onclick`, "닫기" → `closeAuth`
 - **Code path**:
   - UI: `src/web/index.html` → `authForm`, state in `src/web/auth-dialog.js` → `renderAuth`
@@ -103,9 +103,10 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
   - Server: `src/server/auth.py` → `save_auth`, `src/server/auth.py` → `headers_from_curl`, `src/server/auth.py` → `login`, `src/server/auth.py` → `logout`
   - Data: `~/.config/decks/browser.json`, written in `src/server/auth.py` → `write_private`, read in `src/server/auth.py` → `load_saved_auth`. Server mode keeps it in memory only and drops it in `src/server/hosted.py` → `forget_if_idle`
   - Expiry: `src/web/api.js` → `api` raises `authexpired`, caught in `src/web/auth-dialog.js` → `initAuthDialog`
+  - Keep alive: server mode pings `/api/auth` every minute in `src/web/auth-dialog.js` → `startMemoryOnlyMode`
   - Guard: `src/web/main.js` → `requireAuth` stops +, 갱신 and 재생목록 상자 before they start when not connected; the empty list shows a 연결 button (`src/web/index.html` → `connect`)
-- **Tests**: none
-- **Pitfalls**: 로그인하지 않았는데 버튼이 동작하고 작업이 "인증 대기 중…"에 멈춤 → 재생목록을 열지 않아도 누를 수 있는 버튼은 `requireAuth`를 거쳐야 함, source: `src/web/main.js` → `requireAuth` · 인증 해제가 안 됨 → 큐에 작업이 남아 있으면 막음, source: `src/web/main.js` → `logoutBlocker` · 작업 도중 연결 창이 갑자기 뜸 → YouTube가 HTTP 401을 돌려주면 서버가 401로 바꿔 보내고 화면이 인증 만료로 처리함, source: `src/server/app.py` → `handle_api` · 서버를 켤 때 "저장된 인증으로 로그인하지 못했습니다"가 나옴 → 쿠키 파일 소유자가 다르거나 쿠키가 만료됨, source: `src/server/auth.py` → `check_private` · 이름을 바꾸기 전 yt-helper 폴더의 로그인이 안 이어짐 → 새 폴더가 이미 있으면 옮기지 않고 안내만 함, source: `src/server/auth.py` → `migrate_old_config_dir`
+- **Tests**: `tests/test_hosted.py`
+- **Pitfalls**: 로그인하지 않았는데 버튼이 동작하고 작업이 "인증 대기 중…"에 멈춤 → 재생목록을 열지 않아도 누를 수 있는 버튼은 `requireAuth`를 거쳐야 함, source: `src/web/main.js` → `requireAuth` · 다른 계정으로 연결하니 페이지가 새로 열리고 작업이 사라짐 → 이전 계정의 작업이 새 계정으로 실행되지 않게 취소함, source: `src/web/auth-dialog.js` → `switched` · 인증 해제가 안 됨 → 큐에 작업이 남아 있으면 막음, source: `src/web/main.js` → `logoutBlocker` · 작업 도중 연결 창이 갑자기 뜸 → YouTube가 HTTP 401을 돌려주면 서버가 401로 바꿔 보내고 화면이 인증 만료로 처리함, source: `src/server/app.py` → `handle_api` · 서버를 켤 때 "저장된 인증으로 로그인하지 못했습니다"가 나옴 → 쿠키 파일 소유자가 다르거나 쿠키가 만료됨, source: `src/server/auth.py` → `check_private` · 이름을 바꾸기 전 yt-helper 폴더의 로그인이 안 이어짐 → 새 폴더가 이미 있으면 옮기지 않고 안내만 함, source: `src/server/auth.py` → `migrate_old_config_dir`
 - **Shares**: `src/web/dom.js` → `ask`
 - **Related**: `server-start`, `task-queue`
 
@@ -182,7 +183,7 @@ Note: 사용자용 설명은 `docs/USAGE.md`, 확인 창과 문구 원칙은 `do
 
 - **Where**: 각 칸 첫째 줄 재생목록 상자
 - **Aliases**: 재생목록 고르기, 로딩, 읽기 전용, 남의 재생목록
-- **UI strings**: "불러오는 중…", "재생목록 선택", "내 재생목록", "저장한 남의 재생목록 (읽기 전용)", "자동 목록", "읽기 전용", "곡 불러오는 중", "재생목록을 고르세요", "빈 재생목록 (반대쪽에서 곡을 드래그하세요)"
+- **UI strings**: "불러오는 중…", "재생목록 선택", "내 재생목록", "저장한 남의 재생목록 (읽기 전용)", "자동 목록", "읽기 전용", "곡 불러오는 중", "재생목록을 고르세요", "불러오지 못했습니다. 위쪽 갱신 버튼으로 다시 받으세요", "빈 재생목록 (반대쪽에서 곡을 드래그하세요)"
 - **Controls**: 재생목록 상자 → `load`
 - **Code path**:
   - UI: `src/web/panes.js` → `fillSelects`
