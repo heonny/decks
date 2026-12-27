@@ -41,9 +41,11 @@ def server(monkeypatch, tmp_path):
     running = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
     threading.Thread(target=running.serve_forever, args=(0.01,), daemon=True).start()
 
-    def request(method, path, bearer=None, host=HOST, body=None):
+    def request(method, path, bearer=None, host=HOST, body=None, request_id=None):
         connection = http.client.HTTPConnection("127.0.0.1", running.server_port, timeout=5)
         headers = {"Host": host, "Content-Type": "application/json", **({"Cf-Access-Jwt-Assertion": bearer} if bearer else {})}
+        if request_id:
+            headers["X-Request-ID"] = request_id
         connection.request(method, path, json.dumps(body) if body is not None else None, headers)
         response = connection.getresponse()
         return response.status, response.read()
@@ -123,3 +125,17 @@ def test_settings_must_be_complete(monkeypatch):
 def test_local_mode_still_needs_its_token(server, monkeypatch):
     monkeypatch.setattr(hosted, "ENABLED", False)
     assert server("GET", "/api/auth", token())[0] == 403
+
+
+def test_daily_trace(server, monkeypatch, tmp_path):
+    monkeypatch.setenv("STATS_TRACE_DIR", str(tmp_path))
+    for request_id in ("a" * 32, "invalid", "b" * 32):
+        assert server("GET", "/healthz?private=value", request_id=request_id)[0] == 200
+    lines = [line for path in sorted(tmp_path.glob("*.log")) for line in path.read_text().splitlines()]
+    assert len(lines) == 2
+    for line, char in zip(lines, "ab"):
+        prefix, request_id, method, code, ms, stage = line.split()
+        assert (prefix, request_id, method, code, stage) == ("stats-v1", char * 32, "GET", "200", "deck-web")
+        assert ms.isdigit()
+    monkeypatch.setenv("STATS_TRACE_DIR", str(tmp_path / "missing"))
+    assert server("GET", "/healthz", request_id="c" * 32)[0] == 200

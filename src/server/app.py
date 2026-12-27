@@ -7,8 +7,12 @@
 import hmac
 import html
 import json
+import os
+import re
 import secrets
 import signal
+import sys
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -116,6 +120,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(415, {"error": "JSON only"})
         # 본문은 handle_api 안에서 읽어 Host 검사가 먼저 돌고, 잘못된 본문도 오류 응답으로 돌아가게 한다.
         self.handle_api(lambda: action(self.read_json()), needs_auth=action not in (auth.save_auth, auth.logout))
+
+    def handle_one_request(self):
+        self.request_started = time.monotonic()
+        super().handle_one_request()
+
+    def log_request(self, code="-", size="-"):
+        directory = os.getenv("STATS_TRACE_DIR")
+        if not directory or not hosted.ENABLED or not hasattr(self, "headers"):
+            return
+        request_id = self.headers.get("X-Request-ID", "")
+        if not re.fullmatch("[a-f0-9]{32}", request_id) or not re.fullmatch("[A-Z]{1,16}", self.command or ""):
+            return
+        elapsed = round((time.monotonic() - self.request_started) * 1000)
+        stage = "deck-api" if self.path.startswith("/api/") else "deck-web"
+        if code in (401, 403):
+            stage = "denied"
+        name = time.strftime("%Y-%m-%d.log", time.gmtime())
+        try:
+            with (Path(directory) / name).open("a", encoding="ascii") as output:
+                output.write(f"stats-v1 {request_id} {self.command} {code} {elapsed} {stage}\n")
+        except OSError as error:
+            print(f"service trace write failed (errno={error.errno})", file=sys.stderr)
 
     def log_message(self, *args):
         pass
